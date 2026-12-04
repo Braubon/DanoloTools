@@ -460,12 +460,12 @@ async function vistaCampo({ s, rol, partidaId = 'principal' }) {
       const t = tpl[i.plantilla];
       const base = { clave: `pnj:${i.id}`, id: i.id, plantilla: t.id, nombre: i.nombre, lado: i.lado, fila: i.fila, orden: Number(i.orden) || 0, imagen: urlImagen(`pnj:${t.id}`, vers) };
       if (!ve) { delete base.plantilla; return base; }
-      if (rol === 'dj') return { ...base, pv: i.pv, pm: i.pm, pu: i.pu || 0, estados: i.estados || [], bufos: i.bufos || [], dano: Math.max(0, t.pv - i.pv), ficha: t, siguiente: t.siguiente_fase && tpl[t.siguiente_fase] ? { id: t.siguiente_fase, nombre: tpl[t.siguiente_fase].nombre } : null };
+      if (rol === 'dj') return { ...base, pv: i.pv, pm: i.pm, pu: i.pu || 0, estados: i.estados || [], bufos: i.bufos || [], contadores: i.contadores || [], dano: Math.max(0, t.pv - i.pv), ficha: t, siguiente: t.siguiente_fase && tpl[t.siguiente_fase] ? { id: t.siguiente_fase, nombre: tpl[t.siguiente_fase].nombre } : null };
       const aliado = i.lado === 'aliado';
       const info = aliado ? vistaRevelada(t, 16) : vistaRevelada(t);
       const conoce = aliado || info.revelado >= 10;
       delete base.plantilla; // el id de la ficha no se envía a los jugadores
-      return { ...base, estados: i.estados || [], bufos: i.bufos || [], dano: Math.max(0, t.pv - i.pv), info: { ...(conoce ? { nombre: t.nombre, descripcion: t.descripcion } : {}), ...info }, ...(conoce ? { pv: i.pv, pm: i.pm } : {}) };
+      return { ...base, estados: i.estados || [], bufos: i.bufos || [], ...(aliado ? { contadores: i.contadores || [] } : {}), dano: Math.max(0, t.pv - i.pv), info: { ...(conoce ? { nombre: t.nombre, descripcion: t.descripcion } : {}), ...info }, ...(conoce ? { pv: i.pv, pm: i.pm } : {}) };
     })
   };
   if (rol === 'dj') out.plantillas = lista.map((t) => ({ id: t.id, nombre: t.nombre, nivel: t.nivel, especie: t.especie, revelado: t.revelado || 0 }));
@@ -506,7 +506,35 @@ async function mover({ s, rol }, b, partidaId = 'principal') {
   return { ok: true };
 }
 
-/** Ajustes rápidos del DJ desde la vista: PV, PM, estados o daño con afinidades. */
+function normContadores(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.filter((x) => x && String(x.nombre || '').trim()).slice(0, 12).map((x) => {
+    const max = x.max !== null && x.max !== undefined && x.max !== '' && Number(x.max) > 0 ? Math.min(999, Math.round(Number(x.max))) : null;
+    let valor = Math.max(0, Math.round(Number(x.valor) || 0));
+    if (max !== null) valor = Math.min(max, valor);
+    return {
+      id: String(x.id || `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+      nombre: String(x.nombre).trim().slice(0, 40),
+      valor,
+      max
+    };
+  });
+}
+
+function aplicarDeltaContador(lista, { id, delta }) {
+  const arr = Array.isArray(lista) ? [...lista] : [];
+  const idx = arr.findIndex((c) => c.id === id);
+  if (idx < 0) return arr;
+  const c = { ...arr[idx] };
+  let v = (Number(c.valor) || 0) + (Number(delta) || 0);
+  v = Math.max(0, v);
+  if (c.max !== null && c.max !== undefined && c.max > 0) v = Math.min(c.max, v);
+  c.valor = v;
+  arr[idx] = c;
+  return arr;
+}
+
+/** Ajustes rápidos del DJ desde la vista: PV, PM, estados, contadores o daño con afinidades. */
 async function ajustar(b, partidaId = 'principal') {
   const [tipo, id] = String(b.clave || '').split(':');
   const lineas = [];
@@ -516,12 +544,13 @@ async function ajustar(b, partidaId = 'principal') {
     if (!i) throw new Error('Ese PNJ ya no está en el campo.');
     const t = await E.plantilla(i.plantilla);
     if (!t) throw new Error('La ficha de ese PNJ ya no existe.');
+    const stPnj = statsEfectivasPnj(t, i);
     if (b.dano) {
       const r = E.danar(i, t, b.dano.cantidad, b.dano.tipo, { ignoraResistencia: !!b.dano.ignora });
       lineas.push(`${i.nombre}: ${r.res.cura ? `absorbe y recupera ${r.despues - r.antes}` : `pierde ${r.antes - r.despues}`} PV (${r.antes} → ${r.despues})${r.res.afinidad ? ` · ${{ VU: 'vulnerable', RS: 'resiste', IM: 'inmune', AS: 'absorbe' }[r.res.afinidad]}` : ''}.`);
     }
-    if (b.pv !== undefined && b.pv !== '') i.pv = aplicarValor(i.pv, b.pv, t.pv);
-    if (b.pm !== undefined && b.pm !== '') i.pm = aplicarValor(i.pm, b.pm, t.pm);
+    if (b.pv !== undefined && b.pv !== '') i.pv = aplicarValor(i.pv, b.pv, stPnj.pv_max);
+    if (b.pm !== undefined && b.pm !== '') i.pm = aplicarValor(i.pm, b.pm, stPnj.pm_max);
     if (b.pu !== undefined && b.pu !== '') i.pu = aplicarValor(i.pu || 0, b.pu, null);
     if (Array.isArray(b.estados)) {
       const inmunes = b.estados.filter((x) => (t.inmunidades_estados || []).includes(x) && !(i.estados || []).includes(x));
@@ -551,6 +580,17 @@ async function ajustar(b, partidaId = 'principal') {
       lineas.push('Bufos eliminados.');
     }
     if (Array.isArray(b.bufos)) i.bufos = b.bufos;
+    i.contadores = Array.isArray(i.contadores) ? i.contadores : [];
+    if (Array.isArray(b.contadores)) i.contadores = normContadores(b.contadores);
+    if (b.anadirContador) {
+      i.contadores = normContadores([...i.contadores, b.anadirContador]);
+      lineas.push(`Contador «${b.anadirContador.nombre}» añadido.`);
+    }
+    if (b.quitarContador) {
+      i.contadores = i.contadores.filter((x) => x.id !== b.quitarContador && x.nombre !== b.quitarContador);
+      lineas.push('Contador retirado.');
+    }
+    if (b.deltaContador) i.contadores = aplicarDeltaContador(i.contadores, b.deltaContador);
     await E.guardarCampo(c, partidaId);
     return { ok: true, texto: lineas.join(' ') };
   }
@@ -596,6 +636,17 @@ async function ajustar(b, partidaId = 'principal') {
       lineas.push('Bufos eliminados.');
     }
     if (Array.isArray(b.bufos)) pj.estado.bufos = b.bufos;
+    pj.estado.contadores = Array.isArray(pj.estado.contadores) ? pj.estado.contadores : [];
+    if (Array.isArray(b.contadores)) pj.estado.contadores = normContadores(b.contadores);
+    if (b.anadirContador) {
+      pj.estado.contadores = normContadores([...pj.estado.contadores, b.anadirContador]);
+      lineas.push(`Contador «${b.anadirContador.nombre}» añadido.`);
+    }
+    if (b.quitarContador) {
+      pj.estado.contadores = pj.estado.contadores.filter((x) => x.id !== b.quitarContador && x.nombre !== b.quitarContador);
+      lineas.push('Contador retirado.');
+    }
+    if (b.deltaContador) pj.estado.contadores = aplicarDeltaContador(pj.estado.contadores, b.deltaContador);
     await P.escribir(pj, undefined, partidaId);
     return { ok: true, texto: lineas.join(' ') };
   }

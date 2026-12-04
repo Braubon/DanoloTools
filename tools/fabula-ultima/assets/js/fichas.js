@@ -290,11 +290,16 @@ function vistaPersonaje(p) {
       <div class="stat"><div class="k">Defensa</div><div class="v">${c.def}</div></div>
       <div class="stat"><div class="k">D. Mágica</div><div class="v">${c.mdef}</div></div>
       <div class="stat"><div class="k">Iniciativa</div><div class="v">${c.init >= 0 ? '+' : ''}${c.init}</div></div>
-      ${R.ATR.map((a) => `<div class="atributo"><div class="k">${a}</div><div class="v">${R.fmtDado(c.actual[a])}</div><div class="b">${c.actual[a] !== c.base[a] ? 'base d' + c.base[a] : R.ATR_NOMBRE[a]}</div></div>`).join('')}
+      ${R.ATR.map((a) => {
+        const d = (c.dados && c.dados[a]) || c.actual[a];
+        const sub = d !== c.actual[a] ? 'de d' + c.actual[a] : (c.actual[a] !== c.base[a] ? 'base d' + c.base[a] : R.ATR_NOMBRE[a]);
+        return `<div class="atributo"><div class="k">${a}</div><div class="v">${R.fmtDado(d)}</div><div class="b">${sub}</div></div>`;
+      }).join('')}
     </div>
-    ${((e.estados || []).length || (e.bufos || []).length) ? `<div class="fila" style="margin:-8px 0 16px;gap:6px;flex-wrap:wrap">
+    ${((e.estados || []).length || (e.bufos || []).length || (e.contadores || []).length) ? `<div class="fila" style="margin:-8px 0 16px;gap:6px;flex-wrap:wrap">
       ${(e.estados || []).map((s) => `<span class="chip err">${esc(F.nombreEstado(db, s))}</span>`).join('')}
       ${(e.bufos || []).map((b) => `<span class="chip acento" title="${esc(b.duracion || 'Bufo de combate')}">✨ ${esc(b.nombre)}</span>`).join('')}
+      ${(e.contadores || []).map((cnt) => `<span class="chip">${esc(cnt.nombre)}: ${cnt.valor}${cnt.max ? '/' + cnt.max : ''}</span>`).join('')}
     </div>` : ''}
     <nav class="pestanas" role="tablist">${tabs.map(([id, n]) => `<button role="tab" aria-selected="${pestana === id}" data-act="pestana" data-id="${id}">${n}</button>`).join('')}</nav>
     ${barraFiltros(pj)}

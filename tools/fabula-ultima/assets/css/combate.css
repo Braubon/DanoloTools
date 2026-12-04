@@ -66,6 +66,11 @@
 .detalle-panel .numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .detalle-panel .numeros .stat { padding: 6px 8px; }
 .detalle-panel .numeros .stat .v { font-size: 18px; }
+.detalle-panel .numeros .stat .v.baja { color: var(--err); }
+.detalle-panel .numeros .stat .v.acento { color: var(--accent); }
+.detalle-panel .numeros .stat .b { font-size: 10px; color: var(--muted); }
+.token .marca-cnt { font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); font-variant-numeric: tabular-nums; }
+.detalle-panel .contador-item .valor-cnt { font-size: 15px; font-weight: 700; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 .detalle-panel .atributos { gap: 6px; }
 .detalle-panel .atributo { padding: 6px 2px; }
 .detalle-panel .atributo .v { font-size: 18px; }

@@ -50,18 +50,20 @@ export function htmlSeccionesPnj(v, estados = [], completo = false, inst = null)
   const nivel = completo ? 16 : v.revelado || 0;
   let h = '';
   if (nivel >= 13 && v.atributos) {
-    const st = inst && inst.bufos ? N.statsEfectivasPnj(v, inst) : null;
-    const def = st ? st.def : v.defensa;
-    const mdef = st ? st.mdef : v.defensa_magica;
-    const init = st ? st.init : v.iniciativa;
-    const dados = st ? st.dados : N.dadosPnj(v, estados);
-    const afins = st ? st.afinidades : (v.afinidades || {});
-    const baseAtr = st ? st.atributos : v.atributos;
+    const st = N.statsEfectivasPnj(v, { ...(inst || {}), estados: (inst && inst.estados) || estados });
+    const def = st.def;
+    const mdef = st.mdef;
+    const init = st.init;
+    const dados = st.dados;
+    const afins = st.afinidades;
+    const baseAtr = st.atributos;
     const inm = v.inmunidades_estados || [];
+    const clsDef = def < st.defBase ? 'baja' : (st.mods.def || st.atributos.DES !== v.atributos.DES ? 'acento' : '');
+    const clsMdef = mdef < st.mdefBase ? 'baja' : (st.mods.mdef || st.atributos.PER !== v.atributos.PER ? 'acento' : '');
     h += `<div class="bloque"><div class="numeros">
-        <div class="stat"><div class="k">DEF</div><div class="v ${st && st.mods.def ? 'acento' : ''}">${def}</div></div>
-        <div class="stat"><div class="k">D. Mág</div><div class="v ${st && st.mods.mdef ? 'acento' : ''}">${mdef}</div></div>
-        ${completo ? `<div class="stat"><div class="k">Inic.</div><div class="v ${st && st.mods.init ? 'acento' : ''}">${init}</div></div><div class="stat"><div class="k">Nivel</div><div class="v">${v.nivel}</div></div>` : ''}
+        <div class="stat"><div class="k">DEF</div><div class="v ${clsDef}">${def}</div>${def < st.defBase ? `<div class="b small muted">de ${st.defBase}</div>` : ''}</div>
+        <div class="stat"><div class="k">D. Mág</div><div class="v ${clsMdef}">${mdef}</div>${mdef < st.mdefBase ? `<div class="b small muted">de ${st.mdefBase}</div>` : ''}</div>
+        ${completo ? `<div class="stat"><div class="k">Inic.</div><div class="v ${st.mods.init ? 'acento' : ''}">${init}</div></div><div class="stat"><div class="k">Nivel</div><div class="v">${v.nivel}</div></div>` : ''}
       </div></div>
       <div class="bloque"><h4>Atributos</h4><div class="atributos">${N.ATR.map((a) => `<div class="atributo"><div class="k">${a}</div><div class="v ${dados[a] < baseAtr[a] ? 'baja' : ''}">d${dados[a]}</div><div class="b">${dados[a] < baseAtr[a] ? `de d${baseAtr[a]}` : '&nbsp;'}</div></div>`).join('')}</div></div>
       <div class="bloque"><h4>Afinidades</h4>${htmlAfinidades(afins)}

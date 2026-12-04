@@ -251,8 +251,14 @@ export function statsEfectivasPnj(t, inst = {}) {
     }
   }
 
-  const def = Math.max(0, (t.defensa || 0) + modDef);
-  const mdef = Math.max(0, (t.defensa_magica || 0) + modMdef);
+  const tDes = (t.atributos && t.atributos.DES) || 8;
+  const tPer = (t.atributos && t.atributos.PER) || 8;
+  const diffDes = dados.DES - tDes;
+  const diffPer = dados.PER - tPer;
+  const defBase = Math.max(0, (t.defensa || 0) + modDef + (baseAtr.DES - tDes));
+  const mdefBase = Math.max(0, (t.defensa_magica || 0) + modMdef + (baseAtr.PER - tPer));
+  const def = Math.max(0, (t.defensa || 0) + modDef + diffDes);
+  const mdef = Math.max(0, (t.defensa_magica || 0) + modMdef + diffPer);
   const init = (t.iniciativa || 0) + modInit;
   const pv_max = Math.max(1, (t.pv || 0) + modPvMax);
   const pm_max = Math.max(0, (t.pm || 0) + modPmMax);
@@ -267,7 +273,7 @@ export function statsEfectivasPnj(t, inst = {}) {
   }));
 
   return {
-    def, mdef, init, pv_max, pm_max, crisis,
+    def, mdef, defBase, mdefBase, init, pv_max, pm_max, crisis,
     atributos: baseAtr, dados,
     afinidades,
     ataques,

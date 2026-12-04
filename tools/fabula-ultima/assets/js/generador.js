@@ -1157,6 +1157,23 @@ function panelFicha() {
         <label class="campo"><span>PX</span><input type="number" data-bind="px" data-num="1" value="${pj.px}"></label>
         <label class="campo"><span>Zenit</span><input type="number" data-bind="zenit" data-num="1" value="${pj.zenit}"></label>
       </div></div>
+    <div class="tarjeta"><div class="fila entre" style="margin-bottom:8px"><h3 style="margin:0">Contadores (Cuentas del alma, cargas…)</h3>
+      <button class="btn peq" data-act="anadir-contador" data-nombre="Cuentas del alma" data-max="5">+ Cuentas del alma</button></div>
+      ${(pj.estado.contadores || []).length ? `<div class="lista" style="margin-bottom:10px">${pj.estado.contadores.map((cnt, idx) => `
+        <div class="item fila entre">
+          <input type="text" data-bind="estado.contadores.${idx}.nombre" value="${esc(cnt.nombre)}" style="max-width:190px">
+          <span class="fila" style="gap:6px">
+            <button class="btn peq" data-act="delta-contador" data-i="${idx}" data-delta="-1" ${cnt.valor <= 0 ? 'disabled' : ''}>−1</button>
+            <strong class="mono">${cnt.valor}${cnt.max ? '/' + cnt.max : ''}</strong>
+            <button class="btn peq" data-act="delta-contador" data-i="${idx}" data-delta="1" ${cnt.max && cnt.valor >= cnt.max ? 'disabled' : ''}>+1</button>
+            <button class="btn icono fantasma peq" data-act="quitar-contador" data-i="${idx}" aria-label="Quitar">${ICON.x}</button>
+          </span>
+        </div>`).join('')}</div>` : '<p class="muted small" style="margin:0 0 10px">Sin contadores todavía.</p>'}
+      <div class="fila" style="gap:6px">
+        <input type="text" id="gen-cnt-nombre" placeholder="Nombre del contador" style="flex:1">
+        <input type="number" id="gen-cnt-max" min="1" placeholder="Máx (opcional)" style="width:120px">
+        <button class="btn peq primario" data-act="anadir-contador">Añadir</button>
+      </div></div>
     <div class="tarjeta"><h3>Combate</h3>${F.htmlStats(c, pj)}<div style="margin-top:10px">${F.htmlAtributos(c)}</div>
       <div style="margin-top:12px">${F.htmlAtaques(c, dbTodo)}</div>
       ${comp.length || rit.length ? `<div class="fila" style="margin-top:10px">${comp.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}${rit.map((x) => `<span class="chip acento">Rituales: ${esc(x)}</span>`).join('')}${c.proyectos ? '<span class="chip acento">Proyectos</span>' : ''}</div>` : ''}</div>
@@ -1401,6 +1418,26 @@ function accion(act, ds, el, ev) {
     case 'restablecer': {
       const c = R.calcular(pj, dbTodo);
       pj.estado = { ...pj.estado, pv: c.pv_max, pm: c.pm_max, pi: c.pi_max, estados: [] }; cambio(); return;
+    }
+    case 'anadir-contador': {
+      const nom = ds.nombre || (document.getElementById('gen-cnt-nombre') ? document.getElementById('gen-cnt-nombre').value.trim() : '');
+      if (!nom) return toast('Ponle un nombre al contador.', 'err');
+      const maxRaw = ds.max || (document.getElementById('gen-cnt-max') ? document.getElementById('gen-cnt-max').value.trim() : '');
+      const max = maxRaw && Number(maxRaw) > 0 ? Math.round(Number(maxRaw)) : null;
+      pj.estado.contadores = pj.estado.contadores || [];
+      pj.estado.contadores.push({ id: R.uid(), nombre: nom, valor: 0, max });
+      cambio(); return;
+    }
+    case 'delta-contador': {
+      const cnt = (pj.estado.contadores || [])[Number(ds.i)];
+      if (!cnt) return;
+      let v = (Number(cnt.valor) || 0) + (Number(ds.delta) || 0);
+      v = Math.max(0, v);
+      if (cnt.max) v = Math.min(cnt.max, v);
+      cnt.valor = v; cambio(); return;
+    }
+    case 'quitar-contador': {
+      (pj.estado.contadores || []).splice(Number(ds.i), 1); cambio(); return;
     }
     default:
   }

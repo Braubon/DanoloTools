@@ -50,9 +50,10 @@ export function htmlStats(c, pj, { mostrarActual = true } = {}) {
 }
 
 export function htmlAtributos(c) {
+  const d = c.dados || c.actual;
   return '<div class="atributos">' + ATR.map((a) => `
-    <div class="atributo"><div class="k">${a}</div><div class="v">${fmtDado(c.actual[a])}</div>
-    <div class="b">${c.actual[a] !== c.base[a] ? 'base ' + fmtDado(c.base[a]) : '&nbsp;'}</div></div>`).join('') + '</div>';
+    <div class="atributo"><div class="k">${a}</div><div class="v ${d[a] < c.actual[a] ? 'baja' : ''}">${fmtDado(d[a])}</div>
+    <div class="b">${d[a] !== c.actual[a] ? 'de ' + fmtDado(c.actual[a]) : (c.actual[a] !== c.base[a] ? 'base ' + fmtDado(c.base[a]) : '&nbsp;')}</div></div>`).join('') + '</div>';
 }
 
 export function htmlAtaques(c, db) {

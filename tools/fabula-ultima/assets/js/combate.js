@@ -133,7 +133,7 @@ function calcPj(e) {
   const c = R.calcular(pj, db);
   const s = pj.estado || {};
   const v = (x, max) => (x === null || x === undefined ? max : x);
-  return { pj, c, pv: v(s.pv, c.pv_max), pm: v(s.pm, c.pm_max), pi: v(s.pi, c.pi_max), estados: s.estados || [], bufos: s.bufos || [] };
+  return { pj, c, pv: v(s.pv, c.pv_max), pm: v(s.pm, c.pm_max), pi: v(s.pi, c.pi_max), estados: s.estados || [], bufos: s.bufos || [], contadores: s.contadores || [] };
 }
 const entidad = (clave) => (datos ? [...datos.pjs, ...datos.pnj].find((x) => x.clave === clave) : null);
 const ladoDe = (e) => (e.clave.startsWith('pj:') ? 'aliado' : e.lado);
@@ -222,13 +222,15 @@ function token(e) {
       const pct = (a, m) => Math.max(0, Math.min(100, (a / (m || 1)) * 100));
       mini = `<div class="mini"><div class="barra pv" title="PV ${x.pv}/${x.c.pv_max}"><i style="width:${pct(x.pv, x.c.pv_max)}%"></i></div><div class="barra pm" title="PM ${x.pm}/${x.c.pm_max}"><i style="width:${pct(x.pm, x.c.pm_max)}%"></i></div></div>`;
       const bufoTag = (x.bufos && x.bufos.length) ? '<span class="marca-bufo" title="Con bufos activos">✨</span>' : '';
-      marcas = x.estados.map((s) => `<span class="marca-est" title="${esc(N.nombreEstado(s))}">${ABREV[s] || esc(s)}</span>`).join('') + bufoTag;
+      const cntTag = (x.contadores || []).map((cnt) => `<span class="marca-cnt" title="${esc(cnt.nombre)}">${esc(cnt.nombre.slice(0, 8))} ${cnt.valor}${cnt.max ? '/' + cnt.max : ''}</span>`).join('');
+      marcas = x.estados.map((s) => `<span class="marca-est" title="${esc(N.nombreEstado(s))}">${ABREV[s] || esc(s)}</span>`).join('') + cntTag + bufoTag;
       if (x.pv === 0) clase = 'ko'; else if (x.pv <= x.c.crisis) clase = 'crisis';
     }
   } else if (!pj && ve()) {
     if (e.dano) dano = `<span class="dano" title="Daño recibido">−${e.dano}</span>`;
     const bufoTag = (e.bufos && e.bufos.length) ? '<span class="marca-bufo" title="Con bufos activos">✨</span>' : '';
-    marcas = (e.estados || []).map((s) => `<span class="marca-est" title="${esc(N.nombreEstado(s))}">${ABREV[s] || esc(s)}</span>`).join('') + bufoTag;
+    const cntTag = (e.contadores || []).map((cnt) => `<span class="marca-cnt" title="${esc(cnt.nombre)}">${esc(cnt.nombre.slice(0, 8))} ${cnt.valor}${cnt.max ? '/' + cnt.max : ''}</span>`).join('');
+    marcas = (e.estados || []).map((s) => `<span class="marca-est" title="${esc(N.nombreEstado(s))}">${ABREV[s] || esc(s)}</span>`).join('') + cntTag + bufoTag;
     const max = e.ficha ? e.ficha.pv : e.info && e.info.pv;
     if (e.pv !== undefined && max) {
       if (e.pv === 0) clase = 'ko'; else if (esDj() && e.pv <= Math.floor(max / 2)) clase = 'crisis';
@@ -286,7 +288,48 @@ function selectorEstados(actuales, inmunes = []) {
 }
 /** Bloque visible (solo DJ) para marcar y desmarcar estados alterados con un clic. */
 const bloqueEstados = (actuales, inmunes = []) => `<div class="bloque"><h4>Estados alterados</h4>${selectorEstados(actuales, inmunes)}
-  <p class="nota" style="margin:6px 0 0">Pulsa para marcar o quitar. Reducen sus dados en las tiradas del bot.</p></div>`;
+  <p class="nota" style="margin:6px 0 0">Pulsa para marcar o quitar. Reducen sus dados y defensas derivadas.</p></div>`;
+
+function htmlSeccionContadores(e, contadores = [], editable = false) {
+  if (!contadores.length && !editable) return '';
+  const lista = contadores.length
+    ? `<div class="lista" style="margin-bottom:${editable ? 8 : 0}px">${contadores.map((cnt) => `
+      <div class="item contador-item fila entre">
+        <span class="titulo">${esc(cnt.nombre)}</span>
+        <span class="fila" style="gap:4px">
+          ${editable ? `<button class="btn peq" data-act="delta-contador" data-clave="${esc(e.clave)}" data-id="${esc(cnt.id)}" data-delta="-1" ${cnt.valor <= 0 ? 'disabled' : ''}>−1</button>` : ''}
+          <span class="valor-cnt">${cnt.valor}${cnt.max ? `<small class="muted">/${cnt.max}</small>` : ''}</span>
+          ${editable ? `<button class="btn peq" data-act="delta-contador" data-clave="${esc(e.clave)}" data-id="${esc(cnt.id)}" data-delta="1" ${cnt.max && cnt.valor >= cnt.max ? 'disabled' : ''}>+1</button>
+          <button class="btn icono fantasma peq" data-act="quitar-contador" data-clave="${esc(e.clave)}" data-id="${esc(cnt.id)}" title="Eliminar contador">✕</button>` : ''}
+        </span>
+      </div>`).join('')}</div>`
+    : '<p class="small muted" style="margin:0 0 8px">Sin contadores activos (ej. Cuentas del alma).</p>';
+
+  if (!editable) return `<div class="bloque"><h4>Contadores</h4>${lista}</div>`;
+
+  return `<div class="bloque"><h4>Contadores y recursos</h4>${lista}
+    <details class="dj" data-bloque="editor-contador">
+      <summary>+ Añadir contador (Cuentas del alma, cargas…)</summary>
+      <div class="controles" style="margin-top:8px">
+        <div class="fila">
+          <label class="small muted">Preajuste</label>
+          <select id="cnt-preset" aria-label="Preajuste de contador">
+            <option value="">Personalizado…</option>
+            <option value="alma">Cuentas del alma (máx. 5)</option>
+            <option value="determinacion">Cuentas de determinación (máx. 6)</option>
+            <option value="cargas">Cargas mágicas</option>
+          </select>
+        </div>
+        <div class="fila">
+          <input type="text" id="cnt-nombre" placeholder="Cuentas del alma" aria-label="Nombre del contador" style="flex:1">
+          <input type="number" id="cnt-valor" min="0" value="0" placeholder="0" aria-label="Valor inicial" style="width:54px" title="Valor inicial">
+          <input type="number" id="cnt-max" min="1" placeholder="Máx" aria-label="Máximo opcional" style="width:58px" title="Máximo (opcional)">
+          <button class="btn primario peq" data-act="anadir-contador" data-clave="${esc(e.clave)}">Añadir</button>
+        </div>
+      </div>
+    </details>
+  </div>`;
+}
 
 function htmlSeccionBufos(e, bufos = [], editable = false) {
   let lista = '';
@@ -420,7 +463,7 @@ function detallePj(e) {
   const x = calcPj(e);
   if (!x) return `${cabecera(e, '')}<div class="bloque"><p class="muted">Cargando reglas…</p></div>`;
   const { pj, c } = x;
-  const dados = N.dadosPnj({ atributos: c.actual }, x.estados);
+  const dados = c.dados || N.dadosPnj({ atributos: c.actual }, x.estados);
   const habs = R.habilidadesPJ(pj, db).filter((h) => h.def);
   const conj = [];
   const vistos = new Set();
@@ -431,16 +474,19 @@ function detallePj(e) {
   const sub = esc([`Nivel ${pj.nivel}`, F.resumenClases(pj, db)].filter(Boolean).join(' · '));
   const tieneModDef = c.mods.some((m) => m.stat === 'def' && m.origen.startsWith('Bufo'));
   const tieneModMdef = c.mods.some((m) => m.stat === 'mdef' && m.origen.startsWith('Bufo'));
+  const clsDef = c.def < c.defBase ? 'baja' : (tieneModDef ? 'acento' : '');
+  const clsMdef = c.mdef < c.mdefBase ? 'baja' : (tieneModMdef ? 'acento' : '');
   return `${cabecera(e, sub)}
     <div class="bloque">
       ${barraRec('PV', 'pv', x.pv, c.pv_max)}${barraRec('PM', 'pm', x.pm, c.pm_max)}${barraRec('PI', 'pi', x.pi, c.pi_max)}
       <div class="fila small" style="margin-top:4px"><span class="chip acento">PF ${pj.pf || 0}</span>${crisis && x.pv > 0 ? '<span class="chip err">En Crisis</span>' : `<span class="faint">Crisis ≤ ${c.crisis}</span>`}${x.pv === 0 ? '<span class="chip err">A 0 PV</span>' : ''}${esDj() ? '' : x.estados.map((s) => `<span class="chip err">${esc(N.nombreEstado(s))}</span>`).join('')}</div>
     </div>
     ${esDj() ? bloqueEstados(x.estados) : ''}
+    ${htmlSeccionContadores(e, x.contadores, puedeModificar(e))}
     ${htmlSeccionBufos(e, x.bufos, puedeModificar(e))}
     <div class="bloque"><div class="numeros">
-      <div class="stat"><div class="k">DEF</div><div class="v ${tieneModDef ? 'acento' : ''}">${c.def}</div></div>
-      <div class="stat"><div class="k">D. Mág</div><div class="v ${tieneModMdef ? 'acento' : ''}">${c.mdef}</div></div>
+      <div class="stat"><div class="k">DEF</div><div class="v ${clsDef}">${c.def}</div>${c.def < c.defBase ? `<div class="b">de ${c.defBase}</div>` : ''}</div>
+      <div class="stat"><div class="k">D. Mág</div><div class="v ${clsMdef}">${c.mdef}</div>${c.mdef < c.mdefBase ? `<div class="b">de ${c.mdefBase}</div>` : ''}</div>
       <div class="stat"><div class="k">Inic.</div><div class="v">${seg(c.init)}</div></div>
       <div class="stat"><div class="k">Magia</div><div class="v">${seg(c.magia || 0)}</div></div>
     </div></div>
@@ -477,6 +523,7 @@ function detallePnj(e) {
       ${e.siguiente ? `<div class="fila small" style="margin-top:8px"><button class="btn peq ${e.pv === 0 ? 'primario' : ''}" data-act="fase">Pasar a la fase siguiente: ${esc(e.siguiente.nombre)}</button></div>` : ''}
       ${t.descripcion ? `<p class="small muted" style="margin-top:8px"><em>${esc(t.descripcion)}</em></p>` : ''}</div>
     ${bloqueEstados(estados, t.inmunidades_estados || [])}
+    ${htmlSeccionContadores(e, e.contadores || [], true)}
     ${htmlSeccionBufos(e, e.bufos || [], true)}
     <div class="bloque"><details class="dj" open data-bloque="ajustes-pnj"><summary>Ajustes del DJ</summary><div class="controles">
       <div class="fila"><label class="small muted">Daño</label><input type="text" id="aj-dano" inputmode="numeric" placeholder="12" aria-label="Daño">
@@ -623,12 +670,39 @@ document.addEventListener('click', async (ev) => {
       await accion(() => post('datos/?accion=ajustar', { clave: ds.clave, limpiarBufos: true }), 'Bufos eliminados.');
       return;
     }
+    case 'anadir-contador': {
+      if (!e) return;
+      const nom = $('cnt-nombre') ? $('cnt-nombre').value.trim() : '';
+      if (!nom) { toast('Ponle un nombre al contador.', 'err'); return; }
+      const val = Number($('cnt-valor') ? $('cnt-valor').value : 0) || 0;
+      const maxRaw = $('cnt-max') ? $('cnt-max').value.trim() : '';
+      const max = maxRaw ? Number(maxRaw) : null;
+      await accion(() => post('datos/?accion=ajustar', { clave: ds.clave, anadirContador: { nombre: nom, valor: val, max } }), 'Contador añadido.');
+      return;
+    }
+    case 'delta-contador': {
+      if (!e) return;
+      await accion(() => post('datos/?accion=ajustar', { clave: ds.clave, deltaContador: { id: ds.id, delta: Number(ds.delta) || 0 } }));
+      return;
+    }
+    case 'quitar-contador': {
+      if (!e) return;
+      await accion(() => post('datos/?accion=ajustar', { clave: ds.clave, quitarContador: ds.id }), 'Contador eliminado.');
+      return;
+    }
     default:
   }
 });
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target;
+  if (t && t.id === 'cnt-preset') {
+    const val = t.value;
+    const setVal = (id, v) => { if ($(id)) $(id).value = v; };
+    if (val === 'alma') { setVal('cnt-nombre', 'Cuentas del alma'); setVal('cnt-valor', '0'); setVal('cnt-max', '5'); }
+    else if (val === 'determinacion') { setVal('cnt-nombre', 'Cuentas de determinación'); setVal('cnt-valor', '0'); setVal('cnt-max', '6'); }
+    else if (val === 'cargas') { setVal('cnt-nombre', 'Cargas mágicas'); setVal('cnt-valor', '0'); setVal('cnt-max', ''); }
+  }
   if (t && t.id === 'bf-preset') {
     const val = t.value;
     const setVal = (id, v) => { if ($(id)) $(id).value = v; };

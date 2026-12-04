@@ -52,6 +52,7 @@ async function contexto(i, origen) {
   if (!pjId && i.type === 3 && i.data && i.data.custom_id) {
     const parts = i.data.custom_id.split(':');
     if (['pm', 'ap'].includes(parts[0])) pjId = parts[1];
+    else if (parts[0] === 'cnt' && parts[1] === 'pj') pjId = parts[2];
     else if (parts[0] === 'rr' && parts[2]) pjId = parts[2];
   }
 
@@ -92,6 +93,7 @@ const puedeEditar = (ctx, pj) => ctx.dj || (pj.discord && pj.discord.id === ctx.
 
 /** Convierte un PNJ de la escena en una estructura compatible para tiradas. */
 function convertirPnjAPj(inst, t) {
+  const st = N.statsEfectivasPnj(t, inst);
   return {
     id: inst.id,
     instId: inst.id,
@@ -109,20 +111,23 @@ function convertirPnjAPj(inst, t) {
     estado: {
       pv: inst.pv,
       pm: inst.pm,
-      estados: inst.estados || []
+      estados: inst.estados || [],
+      bufos: inst.bufos || [],
+      contadores: inst.contadores || []
     },
     pf: inst.pu || 0,
     clases: [],
     calculado: {
-      actual: t.atributos,
-      init: t.iniciativa || 0,
-      def: t.defensa || 0,
-      mdef: t.defensa_magica || 0,
-      crisis: N.crisisPnj(t),
-      pv_max: t.pv,
-      pm_max: t.pm,
+      actual: st.atributos,
+      dados: st.dados,
+      init: st.init,
+      def: st.def,
+      mdef: st.mdef,
+      crisis: st.crisis,
+      pv_max: st.pv_max,
+      pm_max: st.pm_max,
       pi_max: 0,
-      ataques: (t.ataques || []).map((a) => ({
+      ataques: st.ataques.map((a) => ({
         nombre: a.nombre,
         tipo: a.tipo,
         dano: a.dano,
@@ -134,7 +139,7 @@ function convertirPnjAPj(inst, t) {
 }
 
 const calcPj = (pj, db) => (pj.esPnj ? pj.calculado : M.calc(pj, db));
-const dadosPj = (pj, c) => (pj.esPnj ? N.dadosPnj(pj.t, pj.inst.estados) : M.dadosEfectivos(pj, c));
+const dadosPj = (pj, c) => (pj.esPnj ? N.dadosPnj(pj.t, pj.inst.estados, pj.inst.bufos) : M.dadosEfectivos(pj, c));
 
 /** Busca el personaje indicado o el asignado al usuario. */
 async function resolverPj(ctx, valor, { editar = false } = {}) {
@@ -367,18 +372,60 @@ async function hacerTirada(ctx, { a1, a2, bono, dif, pjValor }) {
 }
 
 // --- ataque
-async function hacerAtaque(ctx, { arma, bono, pjValor, objetivo }) {
+async function hacerAtaque(ctx, { arma, arma2, bono, pjValor, objetivo, objetivo2 }) {
   const pj = await resolverPj(ctx, pjValor);
   // El DJ puede elegir un PNJ del campo como «personaje»: se resuelve como /enemigo atacar.
-  if (pj.esPnj) return (await SUB_ENEMIGO.atacar({ ...ctx, o: { enemigo: pj.inst.id, ataque: arma, bono, objetivo } })).data;
+  if (pj.esPnj) return (await SUB_ENEMIGO.atacar({ ...ctx, o: { enemigo: pj.inst.id, ataque: arma, ataque2: arma2, bono, objetivo, objetivo2 } })).data;
   const c = M.calc(pj, ctx.db);
   const dados = M.dadosEfectivos(pj, c);
-  let idx = 0;
-  if (arma !== undefined && arma !== null && arma !== '') {
-    idx = /^\d+$/.test(String(arma)) ? Number(arma) : c.ataques.findIndex((a) => P.norm(a.nombre).includes(P.norm(arma)));
-    if (idx < 0 || !c.ataques[idx]) throw new Aviso(`${M.nombre(pj)} no tiene equipada el arma «${arma}».`);
+  const resolverArma = (val, defIdx = 0) => {
+    let idx = defIdx;
+    if (val !== undefined && val !== null && val !== '') {
+      idx = /^\d+$/.test(String(val)) ? Number(val) : c.ataques.findIndex((a) => P.norm(a.nombre).includes(P.norm(val)));
+      if (idx < 0 || !c.ataques[idx]) throw new Aviso(`${M.nombre(pj)} no tiene equipada el arma «${val}».`);
+    }
+    return { idx, at: c.ataques[idx] };
+  };
+  const { idx, at } = resolverArma(arma, 0);
+
+  if (arma2 !== undefined && arma2 !== null && arma2 !== '') {
+    const { at: at2 } = resolverArma(arma2, 0);
+    const [x1, y1] = at.precision.atributos;
+    const [x2, y2] = at2.precision.atributos;
+    if (!dados[x1] || !dados[y1] || !dados[x2] || !dados[y2]) throw new Aviso(`${M.nombre(pj)} no tiene atributos definidos.`);
+    const r1 = M.prueba(dados[x1], dados[y1], (at.precision.bonus || 0) + (bono || 0));
+    const r2 = M.prueba(dados[x2], dados[y2], (at2.precision.bonus || 0) + (bono || 0));
+    const lines = [
+      `**1 · ${at.nombre}**: ${x1} d${dados[x1]} **${r1.d1}** · ${y1} d${dados[y1]} **${r1.d2}**${r1.bono ? ` · ${signo(r1.bono)}` : ''} → Precisión **${r1.total}**${r1.critico ? ' (**¡Crítico!**)' : r1.pifia ? ' (**Pifia**)' : ''}`,
+      ...(r1.pifia ? [] : [`↳ Daño (TM = 0): **${at.dano.bonus}** ${M.nombreTipo(ctx.db, at.dano.tipo)}`]),
+      `**2 · ${at2.nombre}**: ${x2} d${dados[x2]} **${r2.d1}** · ${y2} d${dados[y2]} **${r2.d2}**${r2.bono ? ` · ${signo(r2.bono)}` : ''} → Precisión **${r2.total}**${r2.critico ? ' (**¡Crítico!**)' : r2.pifia ? ' (**Pifia**)' : ''}`,
+      ...(r2.pifia ? [] : [`↳ Daño (TM = 0): **${at2.dano.bonus}** ${M.nombreTipo(ctx.db, at2.dano.tipo)}`])
+    ];
+    let ultimoInst = null;
+    if (objetivo) {
+      const g1 = await golpearPnj(objetivo, r1, 'def', r1.pifia ? null : at.dano.bonus, at.dano.tipo, ctx.partidaId);
+      lines.push(...g1.lineas);
+      ultimoInst = g1.inst;
+    }
+    const obj2 = objetivo2 || objetivo;
+    if (obj2) {
+      const g2 = await golpearPnj(obj2, r2, 'def', r2.pifia ? null : at2.dano.bonus, at2.dano.tipo, ctx.partidaId);
+      lines.push(...g2.lineas);
+      ultimoInst = g2.inst;
+    }
+    const pf1 = await pifiaPf(pj, r1, ctx.partidaId);
+    const pf2 = await pifiaPf(pj, r2, ctx.partidaId);
+    if (pf1) lines.push(pf1);
+    if (pf2) lines.push(pf2);
+    const embed = {
+      title: `${M.nombre(pj)} · Combate con 2 armas (${at.nombre} + ${at2.nombre})`,
+      description: lines.join('\n'),
+      color: (r1.critico || r2.critico) ? COLOR.critico : (r1.pifia && r2.pifia) ? COLOR.pifia : COLOR.normal,
+      footer: { text: [bono ? `Bono ${signo(bono)}` : '', notaEstados(pj, c, dados, [x1, y1, x2, y2])].filter(Boolean).join(' · ') || undefined }
+    };
+    return { embeds: [embed], components: ultimoInst ? [fila(botonEstado(ultimoInst))] : [] };
   }
-  const at = c.ataques[idx];
+
   const [x, y] = at.precision.atributos;
   if (!dados[x] || !dados[y]) throw new Aviso(`${M.nombre(pj)} no tiene atributos definidos.`);
   const r = M.prueba(dados[x], dados[y], (at.precision.bonus || 0) + (bono || 0));
@@ -558,6 +605,8 @@ function embedFicha(ctx, pj) {
   ];
   if (at) fields.push({ name: 'Ataque', value: `${at.nombre}: 【${at.precision.atributos.join(' + ')}】${at.precision.bonus ? ' ' + signo(at.precision.bonus) : ''} · 【TM + ${at.dano.bonus}】 ${M.nombreTipo(db, at.dano.tipo)}`, inline: false });
   if (estados.length) fields.push({ name: 'Estados', value: estados.map((s) => M.nombreEstado(db, s)).join(', '), inline: false });
+  const contadores = (pj.estado && pj.estado.contadores) || [];
+  if (contadores.length) fields.push({ name: 'Contadores', value: contadores.map((cnt) => `**${cnt.nombre}**: ${cnt.valor}${cnt.max ? `/${cnt.max}` : ''}`).join(' · '), inline: false });
   return {
     title: M.nombre(pj),
     url: urlVisor(ctx, pj),
@@ -572,6 +621,12 @@ function embedFicha(ctx, pj) {
 async function cambiarRecurso(ctx, clave) {
   const valor = ctx.o.valor;
   const pj = await resolverPj(ctx, ctx.o.personaje, { editar: valor !== undefined });
+  if (pj.esPnj) {
+    if (!ctx.dj) throw new Aviso('Solo el DJ puede modificar recursos de PNJ.');
+    if (clave === 'pi') throw new Aviso('Los PNJ no usan Puntos de Inventario.');
+    if (clave === 'pf') return SUB_ENEMIGO.pu({ ...ctx, o: { ...ctx.o, enemigo: pj.inst.id } });
+    return recursoPnj({ ...ctx, o: { ...ctx.o, enemigo: pj.inst.id } }, clave);
+  }
   const c = M.calc(pj, ctx.db);
   const rec = M.recursos(pj, c);
   const max = { pv: c.pv_max, pm: c.pm_max, pi: c.pi_max, pf: null }[clave];
@@ -657,21 +712,27 @@ function notaEstadosPnj(t, dados, atributos) {
 
 /** Línea de estado del PNJ (solo para el DJ). */
 function estadoPnjDj(inst, t) {
-  const cr = N.crisisPnj(t);
+  const st = N.statsEfectivasPnj(t, inst);
+  const cr = st.crisis;
   const est = (inst.estados || []).map(N.nombreEstado).join(', ');
-  const extra = [t.villano ? `PU **${inst.pu || 0}** (${N.nombreVillano(t.villano).toLowerCase()})` : '', t.siguiente_fase ? `Siguiente fase: \`${t.siguiente_fase}\`${inst.pv === 0 ? ' → usa /enemigo fase' : ''}` : ''].filter(Boolean).join(' · ');
-  return `**${inst.nombre}** · PV ${M.barra(inst.pv, t.pv)} **${inst.pv}** / ${t.pv}${inst.pv === 0 ? ' · **Caído**' : inst.pv <= cr ? ` · **En Crisis** (≤ ${cr})` : ` · Crisis ≤ ${cr}`}\nPM **${inst.pm}** / ${t.pm}${est ? ` · ${est}` : ''} · ${etiquetaFila(inst)}${extra ? `\n${extra}` : ''}`;
+  const cnt = (inst.contadores || []).map((c) => `${c.nombre} ${c.valor}${c.max ? `/${c.max}` : ''}`).join(', ');
+  const extra = [t.villano ? `PU **${inst.pu || 0}** (${N.nombreVillano(t.villano).toLowerCase()})` : '', t.siguiente_fase ? `Siguiente fase: \`${t.siguiente_fase}\`${inst.pv === 0 ? ' → usa /enemigo fase' : ''}` : '', cnt ? `Contadores: ${cnt}` : ''].filter(Boolean).join(' · ');
+  return `**${inst.nombre}** · PV ${M.barra(inst.pv, st.pv_max)} **${inst.pv}** / ${st.pv_max}${inst.pv === 0 ? ' · **Caído**' : inst.pv <= cr ? ` · **En Crisis** (≤ ${cr})` : ` · Crisis ≤ ${cr}`}\nPM **${inst.pm}** / ${st.pm_max} · DEF **${st.def}** · D. Mág **${st.mdef}**${est ? ` · ${est}` : ''} · ${etiquetaFila(inst)}${extra ? `\n${extra}` : ''}`;
 }
 
 const recortar = (s, n = 1000) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 /** Campos de embed con la información de una ficha de PNJ (completa o revelada). */
-function camposPnj(t, v = t, { completo = false } = {}) {
+function camposPnj(t, v = t, { completo = false, inst = null } = {}) {
   const f = [];
   const nivel = completo ? 16 : v.revelado || 0;
-  if (nivel >= 10 || completo) f.push({ name: 'Perfil', value: `${completo ? `Nivel ${t.nivel} · ` : ''}${N.nombreRango(t)} · ${N.nombreEspecie(t.especie)}\nPV **${t.pv}** · PM **${t.pm}**${completo ? ` · Inic. ${t.iniciativa}` : ''}` });
+  const st = inst ? N.statsEfectivasPnj(t, inst) : null;
+  if (nivel >= 10 || completo) f.push({ name: 'Perfil', value: `${completo ? `Nivel ${t.nivel} · ` : ''}${N.nombreRango(t)} · ${N.nombreEspecie(t.especie)}\nPV **${st ? st.pv_max : t.pv}** · PM **${st ? st.pm_max : t.pm}**${completo ? ` · Inic. ${st ? st.init : t.iniciativa}` : ''}` });
   if (nivel >= 13) {
-    f.push({ name: 'Atributos y defensas', value: `${N.ATR.map((a) => `${a} d${t.atributos[a]}`).join(' · ')}\nDEF **${t.defensa}** · D. Mág **${t.defensa_magica}**${t.rasgos.length ? `\nRasgos: ${t.rasgos.join(', ')}` : ''}` });
+    const atr = st ? st.dados : t.atributos;
+    const def = st ? st.def : t.defensa;
+    const mdef = st ? st.mdef : t.defensa_magica;
+    f.push({ name: 'Atributos y defensas', value: `${N.ATR.map((a) => `${a} d${atr[a]}`).join(' · ')}\nDEF **${def}** · D. Mág **${mdef}**${t.rasgos.length ? `\nRasgos: ${t.rasgos.join(', ')}` : ''}` });
     f.push({ name: 'Afinidades', value: N.textoAfinidades(t) + ((t.inmunidades_estados || []).length ? `\nInmune a: ${t.inmunidades_estados.map(N.nombreEstado).join(', ').toLowerCase()}` : '') });
   }
   if (nivel >= 16) {
@@ -700,14 +761,18 @@ async function pjObjetivo(ctx, valor) {
   return pj;
 }
 
-const botonAplicar = (pj, dano, tipo) => boton(`Aplicar ${dano} a ${M.nombre(pj)}`.slice(0, 80), `ap:${pj.id}:${dano}:${tipo || ''}`, 4);
+const botonAplicar = (pj, dano, tipo, suf = '', etiqueta = '') => boton(
+  (etiqueta || `Aplicar ${dano} a ${M.nombre(pj)}`).slice(0, 80),
+  `ap:${pj.id}:${dano}:${tipo || ''}${suf ? `:${suf}` : ''}`,
+  4
+);
 
 const SUB_ENEMIGO = {
   async sacar(ctx) {
     const o = ctx.o;
     const t = await buscarPlantilla(o.plantilla);
     let nuevos;
-    try { nuevos = await E.sacar(t, { cantidad: o.cantidad || 1, fila: o.fila, lado: o.lado, nombre: o.nombre }, ctx.partidaId); } catch (e) { throw new Aviso(e.message); }
+    try { nuevos = await E.sacar(t, { cantidad: o.cantidad || 1, fila: o.fila, lado: o.lado, nombre: o.nombre, partidaId: ctx.partidaId }); } catch (e) { throw new Aviso(e.message); }
     const lista = nuevos.map((i) => `**${i.nombre}**`).join(', ');
     const aliado = nuevos[0].lado === 'aliado';
     return texto(`${aliado ? '🤝' : '⚔️'} ${aliado ? `Se ${nuevos.length > 1 ? 'unen' : 'une'} al grupo` : `Entra${nuevos.length > 1 ? 'n' : ''} en escena`}: ${lista} (${etiquetaFila(nuevos[0])}). [Vista de combate](<${urlVisor(ctx)}>)`);
@@ -750,12 +815,60 @@ const SUB_ENEMIGO = {
     const { inst, t } = await resolverPnj(ctx.o.enemigo, ctx.partidaId);
     const st = N.statsEfectivasPnj(t, inst);
     if (!st.ataques.length) throw new Aviso(`${t.nombre} no tiene ataques básicos en su ficha.`);
-    let a = st.ataques[0];
-    if (ctx.o.ataque !== undefined && ctx.o.ataque !== '') {
-      a = /^\d+$/.test(String(ctx.o.ataque)) ? st.ataques[Number(ctx.o.ataque)] : st.ataques.find((x) => P.norm(x.nombre).includes(P.norm(ctx.o.ataque)));
-      if (!a) throw new Aviso(`${t.nombre} no tiene el ataque «${ctx.o.ataque}».`);
-    }
+    const buscarAt = (val, defIdx = 0) => {
+      if (val === undefined || val === null || val === '') return st.ataques[defIdx];
+      const a = /^\d+$/.test(String(val)) ? st.ataques[Number(val)] : st.ataques.find((x) => P.norm(x.nombre).includes(P.norm(val)));
+      if (!a) throw new Aviso(`${t.nombre} no tiene el ataque «${val}».`);
+      return a;
+    };
+    const a1 = buscarAt(ctx.o.ataque, 0);
     const dados = st.dados;
+    const doble = ctx.o.ataque2 !== undefined && ctx.o.ataque2 !== null && ctx.o.ataque2 !== '';
+
+    if (doble) {
+      const a2 = buscarAt(ctx.o.ataque2, 0);
+      const pj1 = await pjObjetivo(ctx, ctx.o.objetivo);
+      const pj2 = ctx.o.objetivo2 ? await pjObjetivo(ctx, ctx.o.objetivo2) : pj1;
+      const [x1, y1] = a1.precision;
+      const [x2, y2] = a2.precision;
+      const bono = ctx.o.bono || 0;
+      const r1 = M.prueba(dados[x1], dados[y1], a1.bonus + bono);
+      const r2 = M.prueba(dados[x2], dados[y2], a2.bonus + bono);
+      const botones = [];
+      const lineas = [];
+      const golpes = [
+        { idx: 1, a: a1, r: r1, x: x1, y: y1, pj: pj1 },
+        { idx: 2, a: a2, r: r2, x: x2, y: y2, pj: pj2 }
+      ];
+      for (const g of golpes) {
+        const dano = g.a.dano; // Combate con dos armas: TM = 0 para el daño
+        const resDado = `${g.x} d${dados[g.x]} **${g.r.d1}** · ${g.y} d${dados[g.y]} **${g.r.d2}**${g.r.bono ? ` · ${signo(g.r.bono)}` : ''}`;
+        const marca = g.r.critico ? ' (**¡Crítico!**)' : g.r.pifia ? ' (**Pifia**)' : '';
+        lineas.push(`**${g.idx} · ${g.a.nombre}${g.pj ? ` → ${M.nombre(g.pj)}` : ''}**: ${resDado} · Precisión **${g.r.total}**${marca}`);
+        if (g.pj) {
+          const c = M.calc(g.pj, ctx.db);
+          const def = g.a.contra === 'mdef' ? c.mdef : c.def;
+          const impacta = g.r.critico || (!g.r.pifia && g.r.total >= def);
+          const etDef = g.a.contra === 'mdef' ? 'D. Mág' : 'DEF';
+          lineas.push(impacta
+            ? `🎯 Impacta (${etDef} ${def}) · Daño (TM = 0): **${dano}** ${N.nombreTipoDano(g.a.tipo).toLowerCase()}`
+            : `❌ Falla (${etDef} ${def})`);
+          if (impacta) botones.push(botonAplicar(g.pj, dano, g.a.tipo, String(g.idx), `Aplicar ${dano} (${g.a.nombre}) a ${M.nombre(g.pj)}`));
+        } else if (!g.r.pifia) {
+          lineas.push(`↳ Daño (TM = 0): **${dano}** ${N.nombreTipoDano(g.a.tipo).toLowerCase()}`);
+        }
+        if (g.a.efecto) lineas.push(`*${g.a.efecto}*`);
+      }
+      const embed = {
+        title: `${inst.nombre} · Doble ataque (${a1.nombre} + ${a2.nombre})`,
+        description: lineas.join('\n'),
+        color: (r1.critico || r2.critico) ? COLOR.critico : (r1.pifia && r2.pifia) ? COLOR.pifia : COLOR.enemigo,
+        footer: { text: ['Combate con dos armas (TM = 0 al daño)', notaEstadosPnj(t, dados, [x1, y1, x2, y2])].filter(Boolean).join(' · ') }
+      };
+      return mensaje({ embeds: [embed], components: filasBotones(botones) });
+    }
+
+    const a = a1;
     const [x, y] = a.precision;
     const r = M.prueba(dados[x], dados[y], a.bonus + (ctx.o.bono || 0));
     const dano = r.tm + a.dano;
@@ -794,7 +907,7 @@ const SUB_ENEMIGO = {
     const botones = [];
     let embed;
     if (cj.ofensivo) {
-      const dados = N.dadosPnj(t, inst.estados);
+      const dados = N.dadosPnj(t, inst.estados, inst.bufos);
       const [x, y] = cj.precision;
       const r = M.prueba(dados[x], dados[y], cj.bonus + (ctx.o.bono || 0));
       const extra = [];
@@ -819,7 +932,7 @@ const SUB_ENEMIGO = {
   async tirada(ctx) {
     const { inst, t } = await resolverPnj(ctx.o.enemigo, ctx.partidaId);
     const { atributo1: a1, atributo2: a2 } = ctx.o;
-    const dados = N.dadosPnj(t, inst.estados);
+    const dados = N.dadosPnj(t, inst.estados, inst.bufos);
     const r = M.prueba(dados[a1], dados[a2], ctx.o.bono || 0, ctx.o.dificultad);
     const embed = embedPrueba({ titulo: `${inst.nombre} · ${a1} + ${a2}`, r, etiquetas: [`${a1} d${dados[a1]}`, `${a2} d${dados[a2]}`], pie: notaEstadosPnj(t, dados, [a1, a2]), color: r.critico ? COLOR.critico : r.pifia ? COLOR.pifia : COLOR.enemigo });
     return mensaje({ embeds: [embed] });
@@ -849,7 +962,7 @@ const SUB_ENEMIGO = {
     const embed = {
       title: `${inst.nombre}${inst.nombre !== t.nombre ? ` · ${t.nombre}` : ''}`, url: urlVisor(ctx), color: COLOR.enemigo,
       description: [estadoPnjDj(inst, t), t.descripcion ? `*${t.descripcion}*` : '', `Revelado a los jugadores: ${N.NIVELES_ESTUDIO.find(([n]) => n === (t.revelado || 0))[1]}`].filter(Boolean).join('\n'),
-      fields: camposPnj(t, t, { completo: true })
+      fields: camposPnj(t, t, { completo: true, inst })
     };
     return mensaje({ embeds: [embed] }, true);
   }
@@ -857,12 +970,13 @@ const SUB_ENEMIGO = {
 
 async function recursoPnj(ctx, clave) {
   const { c, inst, t } = await resolverPnj(ctx.o.enemigo, ctx.partidaId);
-  const max = t[clave];
+  const st = N.statsEfectivasPnj(t, inst);
+  const max = clave === 'pv' ? st.pv_max : clave === 'pm' ? st.pm_max : t[clave];
   if (ctx.o.valor !== undefined) {
     const antes = inst[clave];
     try { inst[clave] = M.aplicarValor(antes, ctx.o.valor, max); } catch (e) { throw new Aviso(e.message); }
     await E.guardarCampo(c, ctx.partidaId);
-    const x = clave === 'pv' ? E.cruces(antes, inst.pv, t) : {};
+    const x = clave === 'pv' ? E.cruces(antes, inst.pv, { ...t, pv: st.pv_max }) : {};
     const nota = x.cae ? ' · **Caído**' : x.entraCrisis ? ' · **Entra en Crisis**' : x.saleCrisis ? ' · Sale de Crisis' : '';
     return texto(`**${inst.nombre}** · ${clave.toUpperCase()} ${antes} → **${inst[clave]}** / ${max}${nota}`, true);
   }
@@ -876,7 +990,7 @@ const MANEJADORES = {
     return mensaje(await hacerTirada(ctx, { a1: o.atributo1, a2: o.atributo2, bono: o.bono || 0, dif: o.dificultad, pjValor: o.personaje }));
   },
   async atacar(ctx) {
-    return mensaje(await hacerAtaque(ctx, { arma: ctx.o.arma, bono: ctx.o.bono || 0, pjValor: ctx.o.personaje, objetivo: ctx.o.objetivo }));
+    return mensaje(await hacerAtaque(ctx, { arma: ctx.o.arma, arma2: ctx.o.arma2, bono: ctx.o.bono || 0, pjValor: ctx.o.personaje, objetivo: ctx.o.objetivo, objetivo2: ctx.o.objetivo2 }));
   },
   async conjuro(ctx) {
     const o = ctx.o;
@@ -894,7 +1008,7 @@ const MANEJADORES = {
       const pj = pjs[0];
       if (pj.esPnj) {
         if (ctx.dj) {
-          const f = camposPnj(pj.t, pj.t, { completo: true });
+          const f = camposPnj(pj.t, pj.t, { completo: true, inst: pj.inst });
           return mensaje({ embeds: [{ title: `${pj.inst.nombre} (PNJ · Nivel ${pj.t.nivel})`, color: COLOR.enemigo, description: estadoPnjDj(pj.inst, pj.t), fields: f }] });
         }
         return mensaje({ embeds: [embedRevelado(pj.t, pj.inst.nombre)] });
@@ -950,6 +1064,90 @@ const MANEJADORES = {
       };
     });
     return mensaje({ embeds: [{ title: 'Grupo', url: urlVisor(ctx), color: COLOR.normal, fields }] });
+  },
+
+  async contador(ctx) {
+    const { nombre, valor, maximo, personaje } = ctx.o;
+    const fmtCnt = (cnt) => `**${cnt.nombre}**: **${cnt.valor}**${cnt.max ? ` / ${cnt.max}` : ''}`;
+    const botonesCnt = (tipo, id, cnt) => [
+      boton(`${cnt.nombre}: −1`.slice(0, 80), `cnt:${tipo}:${id}:${cnt.id}:-1`),
+      boton(`${cnt.nombre}: +1`.slice(0, 80), `cnt:${tipo}:${id}:${cnt.id}:+1`, 1)
+    ];
+
+    if (ctx.sub === 'ver') {
+      const pjs = await resolverPjs(ctx, personaje);
+      const bloques = [];
+      for (const pj of pjs) {
+        const lista = pj.esPnj ? (pj.inst.contadores || []) : ((pj.estado && pj.estado.contadores) || []);
+        const txt = lista.length ? lista.map(fmtCnt).join('\n') : '*(Sin contadores)*';
+        bloques.push(`**${M.nombre(pj)}**\n${txt}`);
+      }
+      if (pjs.length === 1) {
+        const pj = pjs[0];
+        const lista = pj.esPnj ? (pj.inst.contadores || []) : ((pj.estado && pj.estado.contadores) || []);
+        const tipo = pj.esPnj ? 'pnj' : 'pj';
+        const btns = lista.slice(0, 2).flatMap((cnt) => botonesCnt(tipo, pj.id, cnt));
+        return mensaje({ content: bloques[0], components: filasBotones(btns) });
+      }
+      return texto(bloques.join('\n\n'));
+    }
+
+    const pj = await resolverPj(ctx, personaje, { editar: true });
+    if (pj.esPnj && !ctx.dj) throw new Aviso('Solo el DJ puede modificar contadores de PNJ.');
+    const obtenerLista = () => (pj.esPnj ? (pj.inst.contadores = pj.inst.contadores || []) : ((pj.estado = pj.estado || {}), (pj.estado.contadores = pj.estado.contadores || [])));
+    const guardar = async () => {
+      if (pj.esPnj) {
+        const c = await E.campo(ctx.partidaId);
+        const inst = c.enemigos.find((x) => x.id === pj.id);
+        if (!inst) throw new Aviso('Ese PNJ ya no está en el campo.');
+        inst.contadores = pj.inst.contadores;
+        await E.guardarCampo(c, ctx.partidaId);
+      } else {
+        await P.escribir(pj, ctx.partidaId);
+      }
+    };
+    const lista = obtenerLista();
+    const tipo = pj.esPnj ? 'pnj' : 'pj';
+
+    if (ctx.sub === 'crear') {
+      const nom = String(nombre || '').trim().slice(0, 40);
+      if (!nom) throw new Aviso('Indica el nombre del contador.');
+      const max = maximo !== undefined && maximo !== null ? Math.max(1, Math.min(999, Number(maximo))) : null;
+      let val = Math.max(0, Number(valor) || 0);
+      if (max !== null) val = Math.min(max, val);
+      const ex = lista.find((x) => P.norm(x.nombre) === P.norm(nom));
+      let cnt;
+      if (ex) {
+        ex.valor = val;
+        if (maximo !== undefined && maximo !== null) ex.max = max;
+        cnt = ex;
+      } else {
+        cnt = { id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`, nombre: nom, valor: val, max };
+        lista.push(cnt);
+      }
+      await guardar();
+      return mensaje({ content: `🔢 **${M.nombre(pj)}** · ${fmtCnt(cnt)}`, components: [fila(...botonesCnt(tipo, pj.id, cnt))] });
+    }
+
+    const busq = P.norm(nombre);
+    const idx = lista.findIndex((x) => x.id === nombre || P.norm(x.nombre) === busq || P.norm(x.nombre).includes(busq));
+    if (idx < 0) throw new Aviso(`**${M.nombre(pj)}** no tiene ningún contador «${nombre}».`);
+    const cnt = lista[idx];
+
+    if (ctx.sub === 'borrar') {
+      lista.splice(idx, 1);
+      await guardar();
+      return texto(`🗑️ Contador **${cnt.nombre}** eliminado de **${M.nombre(pj)}**.`);
+    }
+
+    if (ctx.sub === 'cambiar') {
+      const antes = cnt.valor || 0;
+      try { cnt.valor = M.aplicarValor(antes, valor, cnt.max ?? null); } catch (e) { throw new Aviso(e.message); }
+      await guardar();
+      return mensaje({ content: `🔢 **${M.nombre(pj)}** · **${cnt.nombre}**: ${antes} → **${cnt.valor}**${cnt.max ? ` / ${cnt.max}` : ''}`, components: [fila(...botonesCnt(tipo, pj.id, cnt))] });
+    }
+
+    throw new Aviso('Subcomando desconocido.');
   },
 
   async reloj(ctx) {
@@ -1464,6 +1662,46 @@ async function pulsarBoton(ctx) {
     return actualizar({ embeds, components: comps });
   }
 
+  if (tipo === 'cnt') {
+    const [, kind, id, cntId, deltaTxt] = partes;
+    const delta = Number(deltaTxt) || 0;
+    let nombreObj = '', cnt = null;
+    if (kind === 'pnj') {
+      if (!ctx.dj) throw new Aviso('Solo el DJ puede modificar contadores de PNJ.');
+      const c = await E.campo(ctx.partidaId);
+      const inst = c.enemigos.find((x) => x.id === id);
+      if (!inst) throw new Aviso('Ese PNJ ya no está en el campo.');
+      cnt = (inst.contadores || []).find((x) => x.id === cntId);
+      if (!cnt) throw new Aviso('Ese contador ya no existe.');
+      let v = (Number(cnt.valor) || 0) + delta;
+      v = Math.max(0, v);
+      if (cnt.max) v = Math.min(cnt.max, v);
+      cnt.valor = v;
+      await E.guardarCampo(c, ctx.partidaId);
+      nombreObj = inst.nombre;
+    } else {
+      const pj = await P.obtener(id, ctx.partidaId);
+      if (!pj) throw new Aviso('El personaje ya no existe.');
+      if (!puedeEditar(ctx, pj)) throw new Aviso('Solo su jugador o el DJ pueden modificar este contador.');
+      const lista = (pj.estado && pj.estado.contadores) || [];
+      cnt = lista.find((x) => x.id === cntId);
+      if (!cnt) throw new Aviso('Ese contador ya no existe.');
+      let v = (Number(cnt.valor) || 0) + delta;
+      v = Math.max(0, v);
+      if (cnt.max) v = Math.min(cnt.max, v);
+      cnt.valor = v;
+      await P.escribir(pj, ctx.partidaId);
+      nombreObj = M.nombre(pj);
+    }
+    return actualizar({
+      content: `🔢 **${nombreObj}** · **${cnt.nombre}**: **${cnt.valor}**${cnt.max ? ` / ${cnt.max}` : ''}`,
+      components: [fila(
+        boton(`${cnt.nombre}: −1`.slice(0, 80), `cnt:${kind}:${id}:${cnt.id}:-1`),
+        boton(`${cnt.nombre}: +1`.slice(0, 80), `cnt:${kind}:${id}:${cnt.id}:+1`, 1)
+      )]
+    });
+  }
+
   if (tipo === 'rr') {
     const [, sub, id, ...resto] = partes;
     const pj = await P.obtener(id, ctx.partidaId);
@@ -1522,7 +1760,7 @@ async function autocompletar(ctx) {
       const todos = await ctx.todos();
       const mios = (p) => (p.discord && p.discord.id === ctx.user.id ? 0 : 1);
       const listaPjs = [...todos].sort((a, b) => mios(a) - mios(b));
-      const comandosConTodos = ['tirada', 'ficha', 'iniciativa', 'px', 'bufo'];
+      const comandosConTodos = ['tirada', 'ficha', 'iniciativa', 'px', 'bufo', 'contador'];
       let enemigosCampo = [];
       if (ctx.dj) {
         try {
@@ -1587,29 +1825,35 @@ async function autocompletar(ctx) {
     } else if (/^objetivo\d?$/.test(f.name) && cmdNombre === 'enemigo') {
       const form = await E.formacion(ctx.partidaId);
       choices = filtra((await ctx.todos()).filter((p) => (form[p.id] || {}).fila !== 'fuera').map((p) => ({ name: M.nombre(p).slice(0, 100), value: p.id })));
-    } else if (f.name === 'objetivo' && ctx.o.personaje && (await resolverPj(ctx, ctx.o.personaje).catch(() => null))?.esPnj) {
+    } else if ((f.name === 'objetivo' || f.name === 'objetivo2') && ctx.o.personaje && (await resolverPj(ctx, ctx.o.personaje).catch(() => null))?.esPnj) {
       // Un PNJ que ataca o lanza un conjuro apunta a los PJ.
       const form = await E.formacion(ctx.partidaId);
       choices = filtra((await ctx.todos()).filter((p) => (form[p.id] || {}).fila !== 'fuera').map((p) => ({ name: M.nombre(p).slice(0, 100), value: p.id })));
-    } else if (f.name === 'objetivo') {
+    } else if (f.name === 'objetivo' || f.name === 'objetivo2') {
       const lista = await enCampo();
       choices = filtra([...lista].sort((a, b) => (a.lado === 'enemigo' ? 0 : 1) - (b.lado === 'enemigo' ? 0 : 1)).map((i) => ({ name: i.nombre.slice(0, 100), value: i.id })));
-    } else if (f.name === 'ataque') {
+    } else if (f.name === 'ataque' || f.name === 'ataque2') {
       const { t } = await resolverPnj(ctx.o.enemigo, ctx.partidaId);
-      choices = filtra(t.ataques.map((a, k) => ({ name: `${a.nombre} · ${a.alcance === 'distancia' ? 'distancia' : 'cuerpo a cuerpo'}`.slice(0, 100), value: String(k) })));
+      choices = filtra(t.ataques.map((a, k) => ({ name: `${a.nombre} · ${a.alcance === 'distancia' ? 'distancia' : 'cuerpo a cuerpo'} (TM+${a.dano})`.slice(0, 100), value: String(k) })));
     } else if (f.name === 'conjuro' && cmdNombre === 'enemigo') {
       const { t } = await resolverPnj(ctx.o.enemigo, ctx.partidaId);
       choices = filtra(t.conjuros.map((c, k) => ({ name: `${c.nombre} · ${c.pm}${c.por_objetivo ? ' × obj.' : ''} PM`.slice(0, 100), value: String(k) })));
-    } else if (f.name === 'arma') {
+    } else if (f.name === 'arma' || f.name === 'arma2') {
       const pj = await resolverPj(ctx, ctx.o.personaje);
       choices = pj.esPnj
-        ? filtra((pj.t.ataques || []).map((a, k) => ({ name: `${a.nombre} · ${a.alcance === 'distancia' ? 'distancia' : 'cuerpo a cuerpo'}`.slice(0, 100), value: String(k) })))
+        ? filtra((pj.t.ataques || []).map((a, k) => ({ name: `${a.nombre} · ${a.alcance === 'distancia' ? 'distancia' : 'cuerpo a cuerpo'} (TM+${a.dano})`.slice(0, 100), value: String(k) })))
         : filtra(M.calc(pj, ctx.db).ataques.map((a, i) => ({ name: a.nombre.slice(0, 100), value: String(i) })));
     } else if (f.name === 'conjuro') {
       const pj = await resolverPj(ctx, ctx.o.personaje);
       choices = pj.esPnj
         ? filtra((pj.t.conjuros || []).map((c, k) => ({ name: `${c.nombre} · ${c.pm}${c.por_objetivo ? ' × obj.' : ''} PM`.slice(0, 100), value: String(k) })))
         : filtra(conjurosDe(pj, ctx.db).map((c) => ({ name: `${c.nombre} · ${c.pm} PM`.slice(0, 100), value: c.id })));
+    } else if (f.name === 'nombre' && cmdNombre === 'contador') {
+      const pj = await resolverPj(ctx, ctx.o.personaje).catch(() => null);
+      if (pj) {
+        const lista = pj.esPnj ? (pj.inst.contadores || []) : ((pj.estado && pj.estado.contadores) || []);
+        choices = filtra(lista.map((c) => ({ name: `${c.nombre} (${c.valor}${c.max ? '/' + c.max : ''})`.slice(0, 100), value: c.nombre.slice(0, 100) })));
+      }
     } else if (f.name === 'nombre' && cmdNombre === 'bufo') {
       const pj = await resolverPj(ctx, ctx.o.personaje).catch(() => null);
       if (pj) {

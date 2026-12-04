@@ -58,13 +58,15 @@ export const COMANDOS = [
     ]
   },
   {
-    name: 'atacar', description: 'Ataque con un arma equipada: precisión, tirada mayor y daño',
+    name: 'atacar', description: 'Ataque con una o dos armas: precisión, tirada mayor y daño',
     categoria: 'tiradas', dj: false,
-    ayuda: 'Usa la fórmula de precisión del arma equipada (con todos sus bonificadores) y calcula el daño: tirada mayor + daño del arma, con su tipo. Si no indicas arma, usa la primera equipada; sin armas, el golpe desarmado. Con «objetivo» atacas a un PNJ del campo: el bot dice si impacta (sin mostrar su Defensa) y le aplica el daño con sus afinidades. Si repites la tirada con un Punto Fábula, el daño anterior se deshace.',
-    ejemplos: ['/atacar', '/atacar arma:Katana bono:2', '/atacar objetivo:Lobo A'],
+    ayuda: 'Usa la fórmula de precisión del arma equipada (con todos sus bonificadores) y calcula el daño: tirada mayor + daño del arma, con su tipo. Si no indicas arma, usa la primera equipada; sin armas, el golpe desarmado. Si indicas «arma2» (combate con dos armas), realiza dos ataques separados y ambos consideran la Tirada Mayor (TM) como 0 para el daño. Con «objetivo» atacas a un PNJ del campo.',
+    ejemplos: ['/atacar', '/atacar arma:Katana bono:2', '/atacar arma:Daga arma2:Daga objetivo:Lobo A'],
     options: [
       { type: T.TEXTO, name: 'arma', description: 'Arma equipada', autocomplete: true },
       { type: T.TEXTO, name: 'objetivo', description: 'PNJ del campo al que atacas (aplica el daño)', autocomplete: true },
+      { type: T.TEXTO, name: 'arma2', description: 'Segunda arma (2 armas: ambos ataques usan TM = 0)', autocomplete: true },
+      { type: T.TEXTO, name: 'objetivo2', description: 'Objetivo del segundo ataque (si es distinto)', autocomplete: true },
       optBono,
       optPersonaje('Personaje que ataca (por defecto, el tuyo)')
     ]
@@ -146,6 +148,41 @@ export const COMANDOS = [
     ayuda: 'Resumen de todos los personajes de la partida en un mensaje.',
     ejemplos: ['/grupo'],
     options: []
+  },
+
+  {
+    name: 'contador', description: 'Contadores de personaje (Cuentas del alma, cargas…)',
+    categoria: 'recursos',
+    options: [
+      { type: T.SUB, name: 'crear', description: 'Crea un contador en tu ficha (ej. Cuentas del alma)', dj: false,
+        ayuda: 'Crea o reinicia un contador en tu ficha con un valor inicial y máximo opcional.',
+        ejemplos: ['/contador crear nombre:Cuentas del alma maximo:5', '/contador crear nombre:Cargas valor:2'],
+        options: [
+          { type: T.TEXTO, name: 'nombre', description: 'Nombre del contador', required: true, max_length: 40 },
+          { type: T.ENTERO, name: 'valor', description: 'Valor inicial (por defecto 0)', min_value: 0, max_value: 999 },
+          { type: T.ENTERO, name: 'maximo', description: 'Valor máximo opcional', min_value: 1, max_value: 999 },
+          optPersonaje('Personaje (por defecto, el tuyo)')
+        ] },
+      { type: T.SUB, name: 'cambiar', description: 'Suma, resta o fija un contador', dj: false,
+        ayuda: 'Modifica el contador con +N, -N, un número exacto o «max». Incluye botones -1 / +1.',
+        ejemplos: ['/contador cambiar nombre:Cuentas del alma valor:+1', '/contador cambiar nombre:Cuentas del alma valor:-2'],
+        options: [
+          { type: T.TEXTO, name: 'nombre', description: 'Contador', required: true, autocomplete: true },
+          { type: T.TEXTO, name: 'valor', description: '+N, -N, N o max', required: true, max_length: 10 },
+          optPersonaje('Personaje (por defecto, el tuyo)')
+        ] },
+      { type: T.SUB, name: 'ver', description: 'Muestra los contadores activos', dj: false,
+        ayuda: 'Sin personaje muestra tus contadores; con «todos» muestra los del grupo.',
+        ejemplos: ['/contador ver', '/contador ver personaje:todos'],
+        options: [optPersonaje('Personaje (o "todos")')] },
+      { type: T.SUB, name: 'borrar', description: 'Elimina un contador', dj: false,
+        ayuda: 'Elimina el contador indicado de la ficha.',
+        ejemplos: ['/contador borrar nombre:Cuentas del alma'],
+        options: [
+          { type: T.TEXTO, name: 'nombre', description: 'Contador', required: true, autocomplete: true },
+          optPersonaje('Personaje (por defecto, el tuyo)')
+        ] }
+    ]
   },
 
   // ------------------------------------------------------------------ relojes
@@ -322,13 +359,15 @@ export const COMANDOS = [
             choices: [{ name: 'añadir', value: 'anadir' }, { name: 'quitar', value: 'quitar' }, { name: 'limpiar todos', value: 'limpiar' }] },
           { type: T.TEXTO, name: 'estado', description: 'Estado alterado', choices: ESTADOS }
         ] },
-      { type: T.SUB, name: 'atacar', description: 'Ataque básico de un PNJ', dj: true,
-        ayuda: 'Tira la precisión del ataque con los dados del PNJ (ya reducidos por sus estados) y su bonificador. Con «objetivo» la compara con la Defensa (o la Defensa Mágica) del personaje y ofrece un botón para aplicarle el daño.',
-        ejemplos: ['/enemigo atacar enemigo:Lobo A objetivo:Nim', '/enemigo atacar enemigo:Mercenario ataque:Pistola objetivo:Lio Arden'],
+      { type: T.SUB, name: 'atacar', description: 'Ataque básico de un PNJ (1 o 2 armas)', dj: true,
+        ayuda: 'Tira la precisión del ataque con los dados del PNJ (ya reducidos por sus estados) y su bonificador. Con «ataque2» realiza un combate con dos armas (dos tiradas independientes y ambos ataques consideran TM = 0 para el daño). Con «objetivo» la compara con la Defensa (o D. Mágica) del personaje y ofrece botones para aplicar el daño.',
+        ejemplos: ['/enemigo atacar enemigo:Lobo A objetivo:Nim', '/enemigo atacar enemigo:Mercenario ataque:Sable ataque2:Daga objetivo:Lio Arden'],
         options: [
           optEnemigo(),
-          { type: T.TEXTO, name: 'ataque', description: 'Ataque (por defecto, el primero)', autocomplete: true },
+          { type: T.TEXTO, name: 'ataque', description: 'Ataque principal (por defecto, el primero)', autocomplete: true },
           optObjetivoPj(),
+          { type: T.TEXTO, name: 'ataque2', description: 'Segundo ataque (2 armas: ambos usan TM = 0 para el daño)', autocomplete: true },
+          optObjetivoPj('objetivo2', 'Objetivo del segundo ataque (si es distinto)'),
           optBono
         ] },
       { type: T.SUB, name: 'conjuro', description: 'Conjuro de un PNJ', dj: true,

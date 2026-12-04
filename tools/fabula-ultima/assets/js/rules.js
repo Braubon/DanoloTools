@@ -6,6 +6,7 @@ import { get, hab, tabla, param } from './db.js';
 
 export const ATR = ['DES', 'PER', 'VIG', 'VOL'];
 export const ATR_NOMBRE = { DES: 'Destreza', PER: 'Perspicacia', VIG: 'Vigor', VOL: 'Voluntad' };
+export const REDUCE_ESTADOS = { lento: ['DES'], confundido: ['PER'], debil: ['VIG'], estremecido: ['VOL'], enfurecido: ['DES', 'PER'], envenenado: ['VIG', 'VOL'] };
 export const RANURAS = ['mano_principal', 'mano_secundaria', 'armadura', 'accesorio'];
 export const RANURA_NOMBRE = { mano_principal: 'Mano principal', mano_secundaria: 'Mano secundaria', armadura: 'Armadura', accesorio: 'Accesorio' };
 export const FORMATO = 'fabula-ultima-pj';
@@ -50,7 +51,7 @@ export function nuevoPersonaje() {
     equipo: { equipado: { mano_principal: null, mano_secundaria: null, armadura: null, accesorio: null }, objetos: [] },
     vinculos: [],
     opcionales: { peculiaridad: null, poder_cero: null },
-    estado: { pv: null, pm: null, pi: null, estados: [], bufos: [] },
+    estado: { pv: null, pm: null, pi: null, estados: [], bufos: [], contadores: [] },
     notas: '',
     historial: []
   };
@@ -75,6 +76,7 @@ export function normalizarPersonaje(pj) {
   out.elecciones = pj.elecciones || {};
   out.estado.estados = out.estado.estados || [];
   out.estado.bufos = Array.isArray(pj.estado && pj.estado.bufos) ? pj.estado.bufos : [];
+  out.estado.contadores = Array.isArray(pj.estado && pj.estado.contadores) ? pj.estado.contadores : [];
   return out;
 }
 
@@ -275,9 +277,15 @@ export function calcular(pj, db) {
 
   const suma = (stat) => mods.filter((m) => m.stat === stat).reduce((a, m) => a + m.valor, 0);
 
-  // Dados actuales
+  // Dados actuales (pre-estado) y efectivos (tras estados alterados)
   const actual = {};
   for (const a of ATR) actual[a] = subirDado(base[a], suma('dado_' + a));
+  const dados = { ...actual };
+  for (const s of (pj.estado && pj.estado.estados) || []) {
+    for (const a of REDUCE_ESTADOS[s] || []) {
+      if (dados[a]) dados[a] = Math.max(6, dados[a] - 2);
+    }
+  }
 
   // Beneficios gratuitos de clase
   let bpv = 0, bpm = 0, bpi = 0;
@@ -305,13 +313,20 @@ export function calcular(pj, db) {
   const pm_max = nivel + base.VOL * 5 + bpm + suma('pm_max');
   const pi_max = pi_base + bpi + suma('pi_max');
 
-  // Defensas
+  // Defensas (usan los dados efectivos si dependen de atributo)
   const arm = eq.armadura;
-  const defDe = (d, dadoDef) => (!d ? actual[dadoDef] : (d.fijo !== undefined ? d.fijo : actual[d.dado] + (d.bonus || 0)));
-  let def = arm ? defDe(arm.def, 'DES') : actual.DES;
-  let mdef = arm ? defDe(arm.mdef, 'PER') : actual.PER;
+  const defDe = (d, dadoDef, src) => (!d ? src[dadoDef] : (d.fijo !== undefined ? d.fijo : src[d.dado] + (d.bonus || 0)));
+  let defBase = arm ? defDe(arm.def, 'DES', actual) : actual.DES;
+  let mdefBase = arm ? defDe(arm.mdef, 'PER', actual) : actual.PER;
+  let def = arm ? defDe(arm.def, 'DES', dados) : dados.DES;
+  let mdef = arm ? defDe(arm.mdef, 'PER', dados) : dados.PER;
   let init = arm ? (arm.init || 0) : 0;
-  for (const e of escudos) { def += e.def || 0; mdef += e.mdef || 0; init += e.init || 0; }
+  for (const e of escudos) {
+    defBase += e.def || 0; mdefBase += e.mdef || 0;
+    def += e.def || 0; mdef += e.mdef || 0;
+    init += e.init || 0;
+  }
+  defBase += suma('def'); mdefBase += suma('mdef');
   def += suma('def'); mdef += suma('mdef'); init += suma('init');
 
   // Ataques
@@ -324,16 +339,16 @@ export function calcular(pj, db) {
       const at = a.precision ? a.precision.atributos : ['DES', 'VIG'];
       return {
         nombre: a.nombre, uid: a._uid, categoria: a.categoria, alcance: a.alcance, manos: a.manos, marcial: a.marcial,
-        precision: { atributos: at, bonus: bonusP, dados: at.map((x) => actual[x]) },
+        precision: { atributos: at, bonus: bonusP, dados: at.map((x) => dados[x]) },
         dano: { bonus: bonusD, tipo: tipoDanoBuff || (a.dano && a.dano.tipo) || 'fisico' },
         cualidad: a.cualidad || ''
       };
     });
 
   return {
-    nivel, base, actual, incompleto: ATR.some((a) => !base[a]),
+    nivel, base, actual, dados, incompleto: ATR.some((a) => !base[a]),
     pv_max, pm_max, pi_max, crisis: Math.floor(pv_max / 2),
-    def, mdef, init,
+    def, mdef, defBase, mdefBase, init,
     magia: suma('magia'), dano_conjuros: suma('dano_conjuros'),
     competencias: [...competencias], rituales: [...rituales], proyectos,
     ataques, mods, equipados: eq, afinidades, bufos,

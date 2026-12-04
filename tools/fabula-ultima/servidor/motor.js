@@ -71,6 +71,7 @@ export function calc(pj, db) { return R.calcular(pj, db); }
 
 /** Dados actuales tras aplicar los estados alterados (mínimo d6). */
 export function dadosEfectivos(pj, c) {
+  if (c && c.dados) return { ...c.dados };
   const d = {};
   for (const a of R.ATR) d[a] = c.actual[a] || 0;
   for (const s of (pj.estado && pj.estado.estados) || []) for (const a of REDUCE[s] || []) if (d[a]) d[a] = Math.max(6, d[a] - 2);
@@ -102,7 +103,7 @@ export function barra(actual, max, ancho = 10) {
 
 /** Interpreta "+5", "-12", "30", "max". Devuelve el nuevo valor. */
 export function aplicarValor(actual, texto, max = null) {
-  const t = String(texto).trim().toLowerCase().replace(',', '.');
+  const t = String(texto).trim().toLowerCase().replace(/\s+/g, '').replace(/−/g, '-').replace(',', '.');
   let v;
   if (['max', 'máx', 'maximo', 'máximo', 'lleno', 'full'].includes(t)) {
     if (max === null) throw new Error('Este recurso no tiene máximo.');
