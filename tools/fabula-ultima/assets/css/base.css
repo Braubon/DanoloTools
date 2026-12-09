@@ -278,3 +278,23 @@ details.tarjeta > summary { list-style: none; }
 details.tarjeta > summary::-webkit-details-marker { display: none; }
 button.tarjeta { font: inherit; color: inherit; width: 100%; }
 button.tarjeta[disabled] { cursor: default; }
+
+.btn-vista-jugador {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  font-weight: 600;
+}
+.btn-vista-jugador:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.btn-vista-jugador[aria-pressed="true"] {
+  background: var(--warn);
+  color: var(--accent-ink);
+  border-color: var(--warn);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.btn-vista-jugador[aria-pressed="true"]:hover {
+  filter: brightness(1.06);
+}

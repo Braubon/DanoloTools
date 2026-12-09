@@ -21,12 +21,14 @@
   <header class="topbar">
     <div class="marca"><a href="../index.html"><h1 class="display">Fábula RO</h1></a><span>Generador de personajes</span></div>
     <div class="acciones">
+      <select id="sel-nube-pj" class="oculto" aria-label="Cargar personaje de la partida" style="width:auto"></select>
       <button class="btn fantasma" data-act="nuevo" title="Empezar un personaje nuevo">Nuevo</button>
       <label class="btn fantasma" title="Cargar un personaje en JSON">Cargar<input type="file" accept=".json,application/json" id="cargar" class="sr"></label>
+      <label class="btn fantasma" title="Sobrescribir apartados de esta ficha con otro JSON">Reemplazar<input type="file" accept=".json,application/json" id="reemplazar" class="sr"></label>
       <button class="btn" data-act="descargar" title="Descargar el personaje en JSON">Descargar JSON</button>
-      <button class="btn primario oculto" data-act="nube-guardar" id="nube-guardar" title="Guardar en la partida (solo DJ)">Guardar en la partida</button>
+      <button class="btn primario oculto" data-act="nube-guardar" id="nube-guardar" title="Guardar cambios en la partida">Guardar en la partida</button>
       <button class="chip" data-act="modo-libre" id="modo-libre" aria-pressed="false" title="Permite saltarse las reglas">Modo libre</button>
-      <a class="btn fantasma" href="../ficha/index.html">Fichas</a>
+      <a class="btn fantasma" id="enlace-fichas" href="../ficha/index.html">Fichas</a>
       <button class="btn icono fantasma" data-tema-toggle aria-label="Cambiar tema"></button>
     </div>
   </header>

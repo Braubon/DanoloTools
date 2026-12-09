@@ -31,8 +31,11 @@ let pidiendo = false;
 let imagenPara = null;     // clave a la que se sube la imagen
 let partidaActual = new URLSearchParams(location.search).get('partida') || localStorage.getItem('fu-partida') || 'principal';
 
+let vistaJugador = localStorage.getItem('fu-vista-jugador') === '1';
+
 const $ = (id) => document.getElementById(id);
-const esDj = () => datos && datos.rol === 'dj';
+const esDjReal = () => datos && (datos.rolReal || datos.rol) === 'dj';
+const esDj = () => datos && datos.rol === 'dj' && !vistaJugador;
 const ve = () => datos && datos.rol !== 'espectador';
 
 const conPartida = (ruta) => {
@@ -54,7 +57,7 @@ async function cargarPartidas() {
   try {
     const res = await pedir('datos/?accion=partidas');
     const lista = (res && res.partidas) || [];
-    if (lista.length > 1 || (datos && datos.rol === 'dj')) {
+    if (lista.length > 1 || esDjReal()) {
       sel.innerHTML = lista.map((p) => `<option value="${esc(p.id)}" ${p.id === partidaActual ? 'selected' : ''}>${esc(p.nombre || p.id)}</option>`).join('');
       caja.classList.remove('oculto');
       sel.onchange = () => {
@@ -100,7 +103,8 @@ async function actualizar(forzar = false) {
   if (pidiendo) { if (forzar) otraVez = true; return; }
   pidiendo = true;
   try {
-    const j = await pedir(`datos/?accion=campo${!forzar && version ? `&v=${version}` : ''}`);
+    const vistaQ = vistaJugador ? '&vista=jugador' : '';
+    const j = await pedir(`datos/?accion=campo${!forzar && version ? `&v=${version}` : ''}${vistaQ}`);
     if (j.sinCambios) return;
     version = j.version;
     datos = j;
@@ -160,9 +164,19 @@ function pintarUsuario() {
   const u = datos.usuario;
   const volver = encodeURIComponent(location.pathname);
   $('usuario').innerHTML = u
-    ? `<span class="fila small muted">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" width="22" height="22" style="border-radius:50%">` : ''}${esc(u.nombre)}${esDj() ? ' <span class="chip acento">DJ</span>' : ''}<button class="btn peq fantasma" data-act="salir">Salir</button></span>`
+    ? `<span class="fila small muted">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" width="22" height="22" style="border-radius:50%">` : ''}${esc(u.nombre)}${esDjReal() ? ' <span class="chip acento">DJ</span>' : ''}<button class="btn peq fantasma" data-act="salir">Salir</button></span>`
     : `<a class="btn primario" href="${A}auth/?accion=entrar&volver=${volver}">Entrar con Discord</a>`;
-  $('enlace-panel').classList.toggle('oculto', !esDj());
+  $('enlace-panel').classList.toggle('oculto', !esDjReal());
+  const btnVista = $('btn-vista-jugador');
+  if (btnVista) {
+    const mostrar = !!esDjReal();
+    btnVista.classList.toggle('oculto', !mostrar);
+    if (mostrar) {
+      btnVista.setAttribute('aria-pressed', vistaJugador ? 'true' : 'false');
+      btnVista.textContent = vistaJugador ? '👁 Viendo como jugador · Volver a DJ' : '👁 Vista jugador';
+      btnVista.title = vistaJugador ? 'Volver a la vista completa de DJ' : 'Comprobar qué ven los jugadores';
+    }
+  }
 }
 
 function pintar() {
@@ -499,7 +513,8 @@ function detallePj(e) {
     ${opciones.map((g) => `<div class="bloque"><h4>${esc(g.etiqueta)}</h4><div class="lista">${g.opciones.map((o) => F.htmlOpcion(db, o)).join('')}</div></div>`).join('')}
     ${(pj.vinculos || []).length ? `<div class="bloque"><h4>Vínculos</h4><div class="lista">${pj.vinculos.map((v) => F.htmlVinculo(db, v)).join('')}</div></div>` : ''}
     <div class="acciones-pj">
-      <a class="btn primario" href="../ficha/index.html#${encodeURIComponent(e.id)}" target="_blank" rel="noopener">Detalles</a>
+      <a class="btn primario" href="../ficha/index.html?partida=${encodeURIComponent(partidaActual)}#${encodeURIComponent(e.id)}" target="_blank" rel="noopener">Detalles</a>
+      ${puedeModificar(e) ? `<a class="btn ${(pj.px || 0) >= 10 ? 'primario' : ''}" href="../generador/index.html?nube=${encodeURIComponent(e.id)}&partida=${encodeURIComponent(partidaActual)}" target="_blank" rel="noopener">${(pj.px || 0) >= 10 ? 'Subir nivel' : 'Editar en generador'}</a>` : ''}
       ${esDj() ? `<button class="btn" data-act="imagen">Imagen</button>${e.imagen ? '<button class="btn fantasma" data-act="quitar-imagen">Quitar imagen</button>' : ''}` : ''}
     </div>
     ${controlesMover(e)}
@@ -571,6 +586,12 @@ document.addEventListener('click', async (ev) => {
   switch (ds.act) {
     case 'ver': seleccion = seleccion === ds.clave && t.classList.contains('token') ? null : ds.clave; pintar(); return;
     case 'cerrar': seleccion = null; pintar(); return;
+    case 'vista-jugador':
+      vistaJugador = !vistaJugador;
+      localStorage.setItem('fu-vista-jugador', vistaJugador ? '1' : '0');
+      version = 0;
+      actualizar(true);
+      return;
     case 'salir': await post('auth/?accion=salir', {}).catch(() => {}); location.reload(); return;
     case 'sacar': {
       const cuerpo = { plantilla: $('dj-plantilla').value, cantidad: Number($('dj-cantidad').value) || 1, lado: $('dj-lado').value, fila: $('dj-fila').value };

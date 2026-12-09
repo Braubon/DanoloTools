@@ -16,10 +16,12 @@ const LS_LOCALES = 'fu-visor-locales';
 let raw, db;
 const pjs = [];           // { key, pj, origen: 'nube'|'carpeta'|'local' }
 let partidaActual = new URLSearchParams(location.search).get('partida') || localStorage.getItem('fu-partida') || 'principal';
+let vistaJugador = localStorage.getItem('fu-vista-jugador') === '1';
 let acceso = null;        // { motivo } si la API pide iniciar sesión
 let actual = 'grupo';     // 'grupo' | key
 let pestana = 'resumen';
 let dlgVinculo = null;    // { deKey, indice, hacia, emociones }
+let reemplazarKey = null;
 const filtro = { q: '', hab: 'todas', clase: '', magia: 'todos', equipo: 'todo' };
 
 const vista = () => document.getElementById('vista');
@@ -102,12 +104,27 @@ async function cargarNube() {
 }
 
 let sesion = null;
+const esDjEfectivo = () => !!(sesion && sesion.dj && !vistaJugador);
+
+function actualizarBtnVistaJugador() {
+  const btn = document.getElementById('btn-vista-jugador');
+  if (!btn) return;
+  const mostrar = !!(sesion && sesion.dj);
+  btn.classList.toggle('oculto', !mostrar);
+  if (mostrar) {
+    btn.setAttribute('aria-pressed', vistaJugador ? 'true' : 'false');
+    btn.textContent = vistaJugador ? '👁 Viendo como jugador · Volver a DJ' : '👁 Vista jugador';
+    btn.title = vistaJugador ? 'Volver a la vista completa de DJ' : 'Comprobar qué ven los jugadores';
+  }
+}
+
 async function pintarUsuario() {
   try { sesion = await (await fetch('/api/auth/?accion=yo', { cache: 'no-store' })).json(); } catch (e) { return; }
   const u = sesion && sesion.usuario;
   document.getElementById('usuario').innerHTML = u
-    ? `<span class="fila small muted">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" width="22" height="22" style="border-radius:50%">` : ''}${esc(u.nombre)}<button class="btn peq fantasma" data-act="salir">Salir</button></span>`
+    ? `<span class="fila small muted">${u.avatar ? `<img src="${esc(u.avatar)}" alt="" width="22" height="22" style="border-radius:50%">` : ''}${esc(u.nombre)}${sesion && sesion.dj ? ' <span class="chip acento">DJ</span>' : ''}<button class="btn peq fantasma" data-act="salir">Salir</button></span>`
     : '';
+  actualizarBtnVistaJugador();
 }
 const urlEntrar = () => `/api/auth/?accion=entrar&volver=${encodeURIComponent(location.pathname + location.hash)}`;
 
@@ -149,7 +166,7 @@ function anadir(datos, origen, archivo = '') {
   return key;
 }
 
-const puedeEditarVinculos = (p) => !!p && (p.origen !== 'nube' || !!(sesion && (sesion.dj || p.mio)));
+const puedeEditarVinculos = (p) => !!p && (p.origen !== 'nube' || !!(esDjEfectivo() || p.mio));
 
 async function guardarVinculos(p, nuevaLista) {
   const max = param(db, 'vinculos_max', 6);
@@ -274,12 +291,21 @@ function vistaPersonaje(p) {
       <div class="v">${a}<small> / ${max}</small></div><div class="barra ${cls}"><i style="width:${Math.max(0, Math.min(100, (a / max) * 100))}%"></i></div></div>`;
   };
   const pv = e.pv ?? c.pv_max;
+  const puedeEditar = p.origen === 'nube' ? !!(esDjEfectivo() || p.mio) : true;
+  const puedeNivel = p.origen === 'nube' && !!(esDjEfectivo() || p.mio);
   return `<div class="cabecera">
       <div><div class="display nombre">${esc(i.nombre || 'Sin nombre')}</div>
         <div class="meta">${esc([i.identidad, i.tema, i.origen].filter(Boolean).join(' · '))}</div>
         <div class="meta2">${esc([`Nivel ${pj.nivel}`, F.resumenClases(pj, db), i.especie, i.apodo || i.pronombres, i.jugador ? 'Jugador/a: ' + i.jugador : ''].filter(Boolean).join(' · '))}</div></div>
-      <div class="chips"><span class="chip acento">PF ${pj.pf}</span><span class="chip">PX ${pj.px}</span><span class="chip">${pj.zenit} z</span>
-        ${p.origen === 'nube' ? '<span class="chip" title="Guardado en la partida">Partida</span>' : p.origen === 'carpeta' ? '<span class="chip" title="Cargado desde la carpeta personajes/">Carpeta</span>' : '<span class="chip" title="Cargado desde tu equipo">Local</span>'}</div>
+      <div class="pila" style="align-items:flex-end;gap:6px">
+        <div class="chips"><span class="chip acento">PF ${pj.pf}</span><span class="chip">PX ${pj.px}</span><span class="chip">${pj.zenit} z</span>
+          ${p.origen === 'nube' ? '<span class="chip" title="Guardado en la partida">Partida</span>' : p.origen === 'carpeta' ? '<span class="chip" title="Cargado desde la carpeta personajes/">Carpeta</span>' : '<span class="chip" title="Cargado desde tu equipo">Local</span>'}</div>
+        <div class="fila" style="gap:6px">
+          ${puedeNivel ? `<a class="btn peq ${pj.px >= 10 ? 'primario' : ''}" href="../generador/index.html?nube=${encodeURIComponent(pj.id)}&partida=${encodeURIComponent(partidaActual)}">${pj.px >= 10 ? 'Subir nivel' : 'Editar ficha'}</a>` : ''}
+          ${puedeEditar ? `<button class="btn peq" data-act="reemplazar-pj" data-key="${esc(p.key)}">Reemplazar JSON</button>` : ''}
+          <button class="btn peq fantasma" data-act="descargar-pj" data-key="${esc(p.key)}">Descargar</button>
+        </div>
+      </div>
     </div>
     <div class="recursos">
       ${recurso('Puntos de Vida', 'pv', e.pv, c.pv_max, pv <= c.crisis ? '<span class="crisis">En Crisis</span>' : `<span class="faint small">Crisis ${c.crisis}</span>`)}
@@ -569,6 +595,12 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'pestana': pestana = ds.id; filtro.q = ''; render(); break;
+    case 'vista-jugador':
+      vistaJugador = !vistaJugador;
+      localStorage.setItem('fu-vista-jugador', vistaJugador ? '1' : '0');
+      actualizarBtnVistaJugador();
+      render();
+      break;
     case 'salir': fetch('/api/auth/?accion=salir', { method: 'POST' }).finally(() => location.reload()); break;
     case 'filtro': filtro[ds.clave] = ds.id; render(); break;
     case 'abrir-vinculo': abrirVinculoDialogo({ deKey: ds.de || '', hacia: ds.hacia || '' }); break;
@@ -612,6 +644,12 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'cerrar-dialogo': cerrarDialogo(); break;
+    case 'reemplazar-pj': {
+      reemplazarKey = ds.key;
+      const inp = document.getElementById('reemplazar-pj');
+      if (inp) inp.click();
+      break;
+    }
     case 'descargar-pj': {
       const p = pjs.find((x) => x.key === ds.key);
       if (p) descargarJson(p.pj, `${slugArchivo(p.pj.identidad.nombre, 'personaje')}.json`);
@@ -648,6 +686,39 @@ document.getElementById('cargar').addEventListener('change', async (e) => {
   guardarLocales();
   if (ultimo) { actual = e.target.files.length > 1 ? 'grupo' : ultimo; render(); toast(`${e.target.files.length} ficha${e.target.files.length > 1 ? 's' : ''} cargada${e.target.files.length > 1 ? 's' : ''}.`); }
   e.target.value = '';
+});
+
+document.getElementById('reemplazar-pj').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  const key = reemplazarKey;
+  reemplazarKey = null;
+  e.target.value = '';
+  if (!f || !key) return;
+  const p = pjs.find((x) => x.key === key);
+  if (!p) return;
+  try {
+    const datos = await leerArchivo(f);
+    if (datos.formato && datos.formato !== R.FORMATO) throw new Error('El archivo no es un personaje del generador.');
+    F.abrirDialogoReemplazo(document.getElementById('dialogo'), p.pj, R.normalizarPersonaje(datos), db, async (sel) => {
+      const fusionado = R.fusionarPersonaje(p.pj, datos, sel, db);
+      if (p.origen === 'nube') {
+        const r = await fetch('/api/datos/?accion=guardar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ personaje: fusionado, forzar: true, partida: partidaActual })
+        });
+        const j = await r.json();
+        if (!r.ok) { toast(j.error || 'No se pudo guardar.', 'err'); return; }
+        p.pj = R.normalizarPersonaje(j.personaje);
+      } else {
+        p.pj = fusionado;
+        if (p.origen === 'carpeta') p.origen = 'local';
+        guardarLocales();
+      }
+      render();
+      toast(`${p.pj.identidad.nombre || 'Personaje'} actualizado.`);
+    });
+  } catch (err) { toast(err.message, 'err'); }
 });
 
 iniciar();

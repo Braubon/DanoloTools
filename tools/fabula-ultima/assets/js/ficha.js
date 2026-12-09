@@ -1,7 +1,7 @@
 // Piezas de presentación compartidas por el generador, las fichas y la vista de combate.
-import { esc, md } from './ui.js';
+import { esc, md, ICON, toast } from './ui.js';
 import { get, tabla, nombreAtlas } from './db.js';
-import { ATR, nivelClase, fmtPrecision, fmtDano, fmtDado, RANURA_NOMBRE } from './rules.js';
+import { ATR, nivelClase, fmtPrecision, fmtDano, fmtDado, RANURA_NOMBRE, SECCIONES_IMPORTAR } from './rules.js';
 
 const TIPO_HAB = { pasiva: 'Pasiva', accion: 'Acción', reaccion: 'Reacción', otra: 'Especial' };
 export const nombreTipoHab = (t) => TIPO_HAB[t] || t || '';
@@ -140,3 +140,53 @@ export function htmlVinculo(db, v) {
 }
 
 export const nombreRanura = (r) => RANURA_NOMBRE[r] || r;
+
+/** Cuerpo HTML del diálogo para elegir qué secciones sobrescribir al importar un JSON. */
+export function htmlReemplazo(actual, nuevo, db = null) {
+  const nomAct = (actual.identidad && actual.identidad.nombre) || 'Ficha actual';
+  const nomNue = (nuevo.identidad && nuevo.identidad.nombre) || 'Archivo nuevo';
+  const clasesAct = db ? resumenClases(actual, db) : '';
+  const clasesNue = db ? resumenClases(nuevo, db) : '';
+  return `<div class="pila">
+    <div class="tarjeta" style="padding:10px 12px">
+      <div class="small"><strong>Destino:</strong> ${esc(nomAct)} (Nv ${actual.nivel || 5}${clasesAct ? ' · ' + esc(clasesAct) : ''})</div>
+      <div class="small muted"><strong>Origen:</strong> ${esc(nomNue)} (Nv ${nuevo.nivel || 5}${clasesNue ? ' · ' + esc(clasesNue) : ''})</div>
+    </div>
+    <div class="fila entre">
+      <span class="small muted">Marca qué apartados quieres sobrescribir:</span>
+      <span class="fila" style="gap:6px">
+        <button type="button" class="btn peq fantasma" data-rep-preset="build">Solo ficha</button>
+        <button type="button" class="btn peq fantasma" data-rep-preset="todo">Marcar todo</button>
+      </span>
+    </div>
+    <div class="lista">${SECCIONES_IMPORTAR.map((s) => `<label class="item fila" style="flex-wrap:nowrap;align-items:flex-start;cursor:pointer">
+      <input type="checkbox" name="rep-sec" value="${s.id}" ${s.def ? 'checked' : ''} style="margin-top:3px">
+      <span><strong>${esc(s.nombre)}</strong><br><span class="sub">${esc(s.desc)}</span></span>
+    </label>`).join('')}</div>
+  </div>`;
+}
+
+export function abrirDialogoReemplazo(dialogEl, actual, nuevo, db, alConfirmar) {
+  if (!dialogEl) return;
+  dialogEl.innerHTML = `<div class="cab"><h2>Reemplazar hoja desde JSON</h2><button class="btn icono fantasma" type="button" data-rep-cerrar aria-label="Cerrar">${ICON.x}</button></div>
+    <div class="cuerpo-d">${htmlReemplazo(actual, nuevo, db)}</div>
+    <div class="pie"><button class="btn" type="button" data-rep-cerrar>Cancelar</button><button class="btn primario" type="button" data-rep-ok>Sobrescribir seleccionados</button></div>`;
+  const cerrar = () => { if (dialogEl.open) dialogEl.close(); };
+  dialogEl.querySelectorAll('[data-rep-cerrar]').forEach((b) => { b.onclick = cerrar; });
+  dialogEl.querySelectorAll('[data-rep-preset]').forEach((b) => {
+    b.onclick = () => {
+      const todo = b.dataset.repPreset === 'todo';
+      dialogEl.querySelectorAll('input[name="rep-sec"]').forEach((c) => {
+        c.checked = todo ? true : (SECCIONES_IMPORTAR.find((s) => s.id === c.value)?.def ?? true);
+      });
+    };
+  });
+  dialogEl.querySelector('[data-rep-ok]').onclick = async () => {
+    const sel = {};
+    dialogEl.querySelectorAll('input[name="rep-sec"]').forEach((c) => { sel[c.value] = c.checked; });
+    if (!Object.values(sel).some(Boolean)) { toast('Marca al menos un apartado.', 'err'); return; }
+    cerrar();
+    await alConfirmar(sel);
+  };
+  if (!dialogEl.open) dialogEl.showModal();
+}

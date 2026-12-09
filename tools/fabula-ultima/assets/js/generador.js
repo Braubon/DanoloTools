@@ -31,12 +31,13 @@ function guardar() {
   tGuardar = setTimeout(() => escribirLS(LS_PJ, JSON.stringify(pj)), 250);
 }
 
-// Partida en la nube (solo DJ): sesion = { usuario, dj } de /api/auth/
-const nube = { dj: false, pendiente: false };
+// Partida en la nube: sesion = { usuario, dj } de /api/auth/
+const nube = { usuario: null, dj: false, misPjs: [], pendiente: false };
 const paramsGen = new URLSearchParams(location.search);
 const partidaGen = paramsGen.get('partida') || localStorage.getItem('fu-partida') || 'principal';
 const API = {
   yo: '/api/auth/?accion=yo',
+  publico: `/api/datos/?accion=publico&partida=${encodeURIComponent(partidaGen)}`,
   uno: (id) => `/api/datos/?accion=uno&id=${encodeURIComponent(id)}&partida=${encodeURIComponent(partidaGen)}`,
   guardar: '/api/datos/?accion=guardar'
 };
@@ -78,36 +79,86 @@ async function iniciar() {
 }
 
 // =========================================================== partida en la nube
+async function cargarPjNube(id, { irProgresoSiPx = false } = {}) {
+  const r = await fetch(API.uno(id), { cache: 'no-store' });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'No se pudo cargar el personaje.');
+  pj = R.normalizarPersonaje(j.personaje);
+  tab = (irProgresoSiPx && pj.creacion_completa && (pj.px || 0) >= 10) ? 'progreso' : 'ficha';
+  escribirLS(LS_PJ, JSON.stringify(pj));
+  nube.pendiente = false;
+  toast(`${pj.identidad.nombre || 'Personaje'} cargado desde la partida.`);
+}
+
 async function iniciarNube() {
+  const ef = document.getElementById('enlace-fichas');
+  if (ef) ef.href = `../ficha/index.html?partida=${encodeURIComponent(partidaGen)}`;
   try {
     const r = await fetch(API.yo, { cache: 'no-store' });
-    if (r.ok && (r.headers.get('content-type') || '').includes('json')) nube.dj = !!(await r.json()).dj;
-  } catch (e) { nube.dj = false; }
+    if (r.ok && (r.headers.get('content-type') || '').includes('json')) {
+      const y = await r.json();
+      nube.usuario = y.usuario || null;
+      nube.dj = !!y.dj;
+    }
+  } catch (e) { nube.usuario = null; nube.dj = false; }
+
+  if (nube.usuario) {
+    try {
+      const rp = await fetch(API.publico, { cache: 'no-store' });
+      if (rp.ok && (rp.headers.get('content-type') || '').includes('json')) {
+        const jp = await rp.json();
+        const lista = jp.personajes || [];
+        nube.misPjs = (nube.dj ? lista : lista.filter((x) => x._mio)).map((x) => ({
+          id: x.id,
+          nombre: (x.identidad && x.identidad.nombre) || 'Sin nombre',
+          nivel: x.nivel || 5,
+          px: x.px || 0
+        }));
+      }
+    } catch (e) { /* sin lista pública */ }
+  }
+
+  const sel = document.getElementById('sel-nube-pj');
+  if (sel) {
+    if (nube.misPjs.length) {
+      sel.innerHTML = `<option value="">Mis fichas en la partida…</option>` + nube.misPjs.map((x) =>
+        `<option value="${esc(x.id)}">${esc(x.nombre)} (Nv ${x.nivel}${x.px >= 10 ? ' · ¡subida!' : ''})</option>`).join('');
+      sel.classList.remove('oculto');
+      sel.onchange = async () => {
+        if (!sel.value) return;
+        try {
+          await cargarPjNube(sel.value, { irProgresoSiPx: true });
+          reconstruirDb(); ui.nivel = {}; render(); pintarNube();
+        } catch (e) { toast(e.message, 'err'); }
+      };
+    } else {
+      sel.classList.add('oculto');
+    }
+  }
+
   const id = new URLSearchParams(location.search).get('nube');
   if (!id) return;
-  history.replaceState(null, '', location.pathname);
-  if (!nube.dj) { toast('Inicia sesión como DJ en el panel para editar personajes de la partida.', 'err'); return; }
+  history.replaceState(null, '', `${location.pathname}?partida=${encodeURIComponent(partidaGen)}`);
+  if (!nube.usuario) { toast('Inicia sesión con Discord (en Fichas o el panel) para cargar tu personaje.', 'err'); return; }
   if (id === 'nuevo') {
+    if (!nube.dj) { toast('Solo el DJ puede crear personajes nuevos en la partida.', 'err'); return; }
     const cont = pj.contenido; pj = R.nuevoPersonaje(); pj.contenido = cont; tab = 'identidad';
     escribirLS(LS_PJ, JSON.stringify(pj));
     return;
   }
   try {
-    const r = await fetch(API.uno(id), { cache: 'no-store' });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || 'No se pudo cargar el personaje.');
-    pj = R.normalizarPersonaje(j.personaje);
-    tab = 'ficha';
-    escribirLS(LS_PJ, JSON.stringify(pj));
-    nube.pendiente = false;
-    toast(`${pj.identidad.nombre || 'Personaje'} cargado desde la partida.`);
+    await cargarPjNube(id, { irProgresoSiPx: true });
   } catch (e) { toast(e.message, 'err'); }
 }
 
 function pintarNube() {
   const b = document.getElementById('nube-guardar');
+  const esMio = !!(pj && nube.misPjs.some((x) => x.id === pj.id));
+  const puede = nube.dj || esMio;
+  const sel = document.getElementById('sel-nube-pj');
+  if (sel && nube.misPjs.length) sel.value = (pj && nube.misPjs.some((x) => x.id === pj.id)) ? pj.id : '';
   if (!b) return;
-  b.classList.toggle('oculto', !nube.dj);
+  b.classList.toggle('oculto', !puede);
   b.textContent = !pj || !pj.rev ? 'Guardar en la partida' : (nube.pendiente ? 'Guardar cambios en la partida' : 'Guardado en la partida');
   b.classList.toggle('primario', !pj || !pj.rev || nube.pendiente);
 }
@@ -1508,6 +1559,22 @@ document.getElementById('cargar').addEventListener('change', async (e) => {
     toast(`${pj.identidad.nombre || 'Personaje'} cargado.`);
   } catch (err) { toast(err.message, 'err'); }
   e.target.value = '';
+});
+
+document.getElementById('reemplazar').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const datos = await leerArchivo(f);
+    if (datos.formato && datos.formato !== R.FORMATO) throw new Error('El archivo no es un personaje de este generador.');
+    F.abrirDialogoReemplazo(document.getElementById('dialogo'), pj, R.normalizarPersonaje(datos), dbTodo, (sel) => {
+      pj = R.fusionarPersonaje(pj, datos, sel, dbTodo);
+      reconstruirDb(); ui.nivel = {};
+      cambio();
+      toast('Apartados seleccionados sobrescritos.');
+    });
+  } catch (err) { toast(err.message, 'err'); }
 });
 
 document.getElementById('dialogo').addEventListener('close', () => { ui.ap = ui.rm = ui.ol = ui.pec = null; });

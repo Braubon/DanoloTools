@@ -7,7 +7,7 @@
 import { cargarRaw, construirDb } from './db.js';
 import * as R from './rules.js';
 import { esc, initTema, leerArchivo, toast, normTxt, reducirImagen } from './ui.js';
-import { resumenClases } from './ficha.js';
+import { resumenClases, abrirDialogoReemplazo } from './ficha.js';
 import * as N from './pnj.js';
 
 const A = '/api/';
@@ -24,6 +24,7 @@ let partidaActual = new URLSearchParams(location.search).get('partida') || local
 let partidas = [];
 let rolesCanales = { roles: [], canales: [] };
 let editandoPartida = null;
+let reemplazarId = null;
 
 const vista = () => document.getElementById('vista');
 
@@ -213,6 +214,7 @@ function filaPj(pj) {
     </select>
     <div class="botones">
       <a class="btn peq" href="../generador/index.html?nube=${encodeURIComponent(pj.id)}&partida=${encodeURIComponent(partidaActual)}">Editar</a>
+      <button class="btn peq" data-act="reemplazar" data-id="${esc(pj.id)}">Reemplazar</button>
       <button class="btn peq fantasma" data-act="imagen" data-clave="pj:${esc(pj.id)}">Imagen</button>
       <a class="btn peq fantasma" href="${A}datos/?accion=descargar&id=${encodeURIComponent(pj.id)}&partida=${encodeURIComponent(partidaActual)}">Exportar</a>
       <button class="btn peq fantasma peligro" data-act="eliminar" data-id="${esc(pj.id)}">Eliminar</button>
@@ -498,6 +500,7 @@ document.addEventListener('click', async (e) => {
       location.reload();
       return;
     case 'importar': document.getElementById('importar').click(); return;
+    case 'reemplazar': reemplazarId = ds.id; document.getElementById('reemplazar').click(); return;
     case 'importar-pnj': document.getElementById('importar-pnj').click(); return;
     case 'eliminar-pnj': {
       const tp = plantillas.find((x) => x.id === ds.id);
@@ -531,6 +534,25 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'importar') { await importar([...t.files]); t.value = ''; return; }
+  if (t.id === 'reemplazar' && t.files[0] && reemplazarId) {
+    const f = t.files[0];
+    const targetId = reemplazarId;
+    t.value = '';
+    reemplazarId = null;
+    try {
+      const actual = personajes.find((x) => x.id === targetId);
+      if (!actual) throw new Error('Personaje no encontrado.');
+      const datos = await leerArchivo(f);
+      if (datos.formato && datos.formato !== R.FORMATO) throw new Error(`${f.name}: no es un personaje del generador.`);
+      abrirDialogoReemplazo(document.getElementById('dialogo'), actual, R.normalizarPersonaje(datos), db, async (sel) => {
+        const fusionado = R.fusionarPersonaje(actual, datos, sel, db);
+        await post('datos/?accion=guardar', { personaje: fusionado, forzar: true });
+        toast(`${fusionado.identidad.nombre || 'Personaje'} actualizado.`);
+        await recargar();
+      });
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
   if (t.id === 'importar-pnj') { await importarPnj([...t.files]); t.value = ''; return; }
   if (t.id === 'subir-imagen' && t.files[0] && imagenPara) {
     const f = t.files[0];

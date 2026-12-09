@@ -690,6 +690,153 @@ export function exportar(pj, db) {
   return out;
 }
 
+// --------------------------------------------------------------- reemplazo selectivo
+export const SECCIONES_IMPORTAR = [
+  { id: 'identidad', nombre: 'Identidad y apariencia', desc: 'Nombre, apodo, identidad, tema, origen, especie y apariencia', def: true },
+  { id: 'atributos', nombre: 'Atributos', desc: 'Perfil, dados base y mejoras por nivel', def: true },
+  { id: 'habilidades', nombre: 'Habilidades, clases y niveles', desc: 'Nivel, clases, habilidades, heroicas, historial y elecciones no mágicas', def: true },
+  { id: 'conjuros', nombre: 'Conjuros', desc: 'Conjuros aprendidos (magia, magisferas, etc.)', def: true },
+  { id: 'equipo', nombre: 'Equipo y zenit', desc: 'Objetos equipados, inventario, ahorros y zenit', def: true },
+  { id: 'vinculos', nombre: 'Relaciones (vínculos)', desc: 'Lista completa de vínculos y emociones', def: true },
+  { id: 'opcionales', nombre: 'Peculiaridad, Poder Cero y notas', desc: 'Peculiaridad, Poder Cero y notas libres', def: true },
+  { id: 'estado', nombre: 'Estado actual (PV, PM, PI, PF, PX, estados y contadores)', desc: 'Desactívalo para conservar los cambios de partida/Discord', def: false }
+];
+
+const clonar = (x) => JSON.parse(JSON.stringify(x));
+
+function esClaveConjuro(fuenteTipo, fuenteId, clave, db) {
+  if (db) {
+    const def = fuenteTipo === 'hab'
+      ? hab(db, fuenteId)
+      : fuenteTipo === 'heroica'
+        ? get(db, 'habilidades_heroicas', fuenteId)
+        : fuenteTipo === 'peculiaridad'
+          ? get(db, 'peculiaridades', fuenteId)
+          : get(db, 'poderes_cero_efectos', fuenteId);
+    const el = def && (def.elecciones || []).find((e) => e.clave === clave);
+    if (el) return el.tipo === 'conjuros';
+  }
+  return clave === 'conjuros' || clave === 'magisferas';
+}
+
+/**
+ * Sobrescribe únicamente las secciones elegidas de `actual` con las de `nuevo`,
+ * preservando siempre `id`, `rev` y `discord` del personaje destino.
+ */
+export function fusionarPersonaje(actual, nuevo, sel = {}, db = null) {
+  const base = normalizarPersonaje(actual);
+  const src = normalizarPersonaje(nuevo);
+  const out = clonar(base);
+
+  if (sel.identidad) out.identidad = clonar(src.identidad);
+  if (sel.atributos) out.atributos = clonar(src.atributos);
+
+  if (sel.habilidades) {
+    out.nivel = src.nivel;
+    out.creacion_completa = src.creacion_completa;
+    out.clases = clonar(src.clases);
+    out.historial = clonar(src.historial);
+    out.contenido = clonar(src.contenido);
+    out.modo_libre = !!src.modo_libre;
+
+    const prevElec = base.elecciones || {};
+    const nextElec = {};
+    for (const [k, obj] of Object.entries(src.elecciones || {})) {
+      const habId = k.startsWith('hab:') ? k.slice(4) : k;
+      const res = {};
+      for (const [ck, cv] of Object.entries(obj || {})) {
+        if (esClaveConjuro('hab', habId, ck, db)) {
+          if (sel.conjuros) res[ck] = clonar(cv);
+          else if (prevElec[k] && prevElec[k][ck] !== undefined) res[ck] = clonar(prevElec[k][ck]);
+        } else {
+          res[ck] = clonar(cv);
+        }
+      }
+      if (!sel.conjuros && prevElec[k]) {
+        for (const [ck, cv] of Object.entries(prevElec[k])) {
+          if (esClaveConjuro('hab', habId, ck, db) && res[ck] === undefined) res[ck] = clonar(cv);
+        }
+      }
+      if (Object.keys(res).length) nextElec[k] = res;
+    }
+    out.elecciones = nextElec;
+
+    out.heroicas = clonar(src.heroicas).map((hh) => {
+      if (sel.conjuros) return hh;
+      const prevH = (base.heroicas || []).find((x) => x.id === hh.id);
+      const elec = {};
+      for (const [ck, cv] of Object.entries(hh.elecciones || {})) {
+        if (!esClaveConjuro('heroica', hh.id, ck, db)) elec[ck] = cv;
+      }
+      if (prevH && prevH.elecciones) {
+        for (const [ck, cv] of Object.entries(prevH.elecciones)) {
+          if (esClaveConjuro('heroica', hh.id, ck, db)) elec[ck] = clonar(cv);
+        }
+      }
+      return { ...hh, elecciones: elec };
+    });
+  } else if (sel.conjuros) {
+    out.elecciones = clonar(out.elecciones || {});
+    for (const [k, obj] of Object.entries(src.elecciones || {})) {
+      const habId = k.startsWith('hab:') ? k.slice(4) : k;
+      const tieneHab = out.clases.some((c) => c.habilidades && c.habilidades[habId] > 0);
+      for (const [ck, cv] of Object.entries(obj || {})) {
+        if (!esClaveConjuro('hab', habId, ck, db)) continue;
+        if (!tieneHab && !(out.elecciones[k])) continue;
+        out.elecciones[k] = out.elecciones[k] || {};
+        out.elecciones[k][ck] = clonar(cv);
+      }
+    }
+    for (const hh of out.heroicas) {
+      const srcH = (src.heroicas || []).find((x) => x.id === hh.id);
+      if (!srcH || !srcH.elecciones) continue;
+      hh.elecciones = hh.elecciones || {};
+      for (const [ck, cv] of Object.entries(srcH.elecciones)) {
+        if (esClaveConjuro('heroica', hh.id, ck, db)) hh.elecciones[ck] = clonar(cv);
+      }
+    }
+    if (out.opcionales.peculiaridad && src.opcionales.peculiaridad && out.opcionales.peculiaridad.id === src.opcionales.peculiaridad.id) {
+      const pid = out.opcionales.peculiaridad.id;
+      out.opcionales.peculiaridad.elecciones = out.opcionales.peculiaridad.elecciones || {};
+      for (const [ck, cv] of Object.entries(src.opcionales.peculiaridad.elecciones || {})) {
+        if (esClaveConjuro('peculiaridad', pid, ck, db)) out.opcionales.peculiaridad.elecciones[ck] = clonar(cv);
+      }
+    }
+  }
+
+  if (sel.equipo) {
+    out.equipo = clonar(src.equipo);
+    out.zenit = src.zenit;
+    out.ahorros = clonar(src.ahorros);
+  }
+  if (sel.vinculos) out.vinculos = clonar(src.vinculos);
+  if (sel.opcionales) {
+    out.opcionales = clonar(src.opcionales);
+    out.notas = src.notas;
+    if (!sel.habilidades) {
+      out.contenido = {
+        atlas: Array.from(new Set([...(out.contenido.atlas || []), ...(src.contenido.atlas || [])])),
+        reglas: { ...(out.contenido.reglas || {}) }
+      };
+      for (const [a, rs] of Object.entries(src.contenido.reglas || {})) {
+        out.contenido.reglas[a] = Array.from(new Set([...(out.contenido.reglas[a] || []), ...(rs || [])]));
+      }
+    }
+  }
+  if (sel.estado) {
+    out.estado = clonar(src.estado);
+    out.pf = src.pf;
+    out.px = src.px;
+  }
+
+  out.id = actual.id || base.id;
+  if (actual.rev !== undefined) out.rev = actual.rev;
+  if (actual.discord !== undefined) out.discord = actual.discord;
+  out.modificado = new Date().toISOString();
+  delete out.calculado;
+  return out;
+}
+
 // --------------------------------------------------------------- formato
 export const fmtPrecision = (p) => `【${p.atributos.join(' + ')}】${p.bonus ? (p.bonus > 0 ? ' +' : ' ') + p.bonus : ''}`;
 export const fmtDano = (d, db) => {

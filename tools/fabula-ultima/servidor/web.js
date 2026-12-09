@@ -224,7 +224,9 @@ export const datos = envoltorio(async (req) => {
       if (v && v === ver) return json({ sinCambios: true, version: ver });
       const q = await quien(req, pId);
       if (q.rol === 'bloqueado') return error('No tienes acceso a esta partida según tus roles en Discord.', 403);
-      return json({ version: ver, ...(await vistaCampo({ ...q, partidaId: pId })) });
+      const comoJugador = q.rol === 'dj' && url.searchParams.get('vista') === 'jugador';
+      const salida = await vistaCampo({ ...q, rol: comoJugador ? 'jugador' : q.rol, partidaId: pId });
+      return json({ version: ver, rolReal: q.rol, ...salida });
     }
     case 'imagen': {
       const clave = url.searchParams.get('clave') || '';
@@ -275,11 +277,15 @@ export const datos = envoltorio(async (req) => {
     case 'estado':
       return json(await diagnostico(req));
 
-    // ---------------- DJ
+    // ---------------- edición de ficha (DJ o propietario del personaje)
     case 'uno': {
-      await exigirDj(req, pId);
+      const q = await exigirMiembro(req, pId);
       const pj = id && await P.obtener(id, pId);
-      return pj ? json({ personaje: pj }) : error('Personaje no encontrado.', 404);
+      if (!pj) return error('Personaje no encontrado.', 404);
+      if (q.rol !== 'dj' && !(pj.discord && pj.discord.id === q.s.id)) {
+        return error('Solo el DJ o la persona propietaria de la ficha pueden abrirla para editar.', 403);
+      }
+      return json({ personaje: pj });
     }
     case 'lista': {
       await exigirDj(req, pId);
@@ -295,9 +301,15 @@ export const datos = envoltorio(async (req) => {
       if (!post) return error('Usa POST.', 405);
       const b = await cuerpo(req);
       const destinoPartida = b.partida || pId;
-      await exigirDj(req, destinoPartida);
+      const q = await exigirMiembro(req, destinoPartida);
       let pj;
       try { pj = P.preparar(b.personaje); } catch (e) { return error(e.message); }
+      if (q.rol !== 'dj') {
+        const previo = await P.obtener(pj.id, destinoPartida);
+        if (!previo || !previo.discord || previo.discord.id !== q.s.id) {
+          return error('Solo el DJ puede crear fichas nuevas o editar personajes de otros jugadores.', 403);
+        }
+      }
       try {
         pj = await P.guardar(pj, { rev: b.rev ?? null, forzar: !!b.forzar, partidaId: destinoPartida });
       } catch (e) {
