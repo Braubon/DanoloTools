@@ -18,6 +18,7 @@ const ui = {
   filtroSubidaTag: 'todas',
   ap: null, // arma personalizada en edición
   rm: null, // objeto raro a medida en edición
+  cp: null, // objeto propio / editor de equipo
   ol: null, // objeto libre
   pec: null // peculiaridad inventada en edición
 };
@@ -634,11 +635,12 @@ function panelEquipo() {
     h += '<div class="lista">' + pj.equipo.objetos.map((o) => {
       const d = R.resolverObjeto(o, dbTodo);
       const equip = botonesEquipar(o, d);
+      const editar = `<button class="btn peq fantasma" data-act="editar-obj" data-uid="${o.uid}" title="Editar estadísticas o cualidades">Editar</button>`;
       const vale = (d && d.coste) || o.comprado || 0;
       const quitar = (!creando() && vale ? `<button class="btn peq fantasma" data-act="vender-obj" data-uid="${o.uid}" title="Vender por la mitad (${Math.floor(vale / 2)} z)">Vender</button>` : '')
         + `<button class="btn peq fantasma peligro" data-act="quitar-obj" data-uid="${o.uid}" title="${creando() ? 'Quitar y recuperar el presupuesto' : 'Quitar sin vender'}">Quitar</button>`;
       const sub = o.origen === 'peculiaridad' ? ' <span class="chip">Reliquia</span>' : (o.origen === 'botin' ? ' <span class="chip">Botín</span>' : '');
-      return F.htmlObjeto(dbTodo, d, { derecha: equip + quitar, sub });
+      return F.htmlObjeto(dbTodo, d, { derecha: equip + editar + quitar, sub });
     }).join('') + '</div>';
   }
   h += '</div>';
@@ -648,7 +650,7 @@ function panelEquipo() {
   h += `<div class="seccion"><h2>Añadir</h2><div class="fila" style="margin-bottom:12px">
     ${hayAP ? '<button class="btn" data-act="abrir-ap">Arma personalizada</button>' : ''}
     <button class="btn" data-act="abrir-rm" ${creando() && !libre() ? 'disabled title="Disponible tras la creación"' : ''}>Objeto raro a medida</button>
-    <button class="btn" data-act="abrir-ol">Objeto libre</button></div>`;
+    <button class="btn primario" data-act="abrir-cp">Crear objeto propio</button></div>`;
 
   // Tienda
   const t = ui.tienda;
@@ -911,6 +913,380 @@ function renderDialogoOL() {
   `<button class="btn" data-act="cerrar-dialogo">Cancelar</button><button class="btn primario" data-act="ol-crear">Añadir</button>`);
 }
 
+// ----------------------------------------------------------- crear / editar equipo conforme a reglas
+const STATS_MOD_EQ = [
+  ['def', 'Defensa (DEF)'],
+  ['mdef', 'Defensa Mágica (D.Mág)'],
+  ['init', 'Iniciativa'],
+  ['precision', 'Precisión (todas)'],
+  ['precision_cuerpo', 'Precisión (cuerpo)'],
+  ['precision_distancia', 'Precisión (distancia)'],
+  ['magia', 'Pruebas de magia'],
+  ['dano_cuerpo', 'Daño (cuerpo a cuerpo)'],
+  ['dano_distancia', 'Daño (a distancia)'],
+  ['dano_conjuros', 'Daño (conjuros)'],
+  ['pv_max', 'PV máximos'],
+  ['pm_max', 'PM máximos'],
+  ['pi_max', 'PI máximos'],
+  ['dado_DES', 'Paso dado DES'],
+  ['dado_PER', 'Paso dado PER'],
+  ['dado_VIG', 'Paso dado VIG'],
+  ['dado_VOL', 'Paso dado VOL']
+];
+
+function nuevaConfigCP(col = 'armas') {
+  return {
+    uid: null,
+    idOrig: '',
+    col,
+    nombre: '',
+    rareza: creando() && !libre() ? 'basico' : 'raro',
+    coste: col === 'armaduras' || col === 'escudos' ? 150 : (col === 'accesorios' ? 500 : 200),
+    marcial: false,
+    cualidad: '',
+    descripcion: '',
+    categoria: 'espada',
+    manos: 1,
+    alcance: 'cuerpo',
+    atr1: 'DES',
+    atr2: 'VIG',
+    precBonus: 0,
+    danoBonus: 6,
+    danoTipo: 'fisico',
+    cuenta_como_escudo: false,
+    cuenta_como_arma_arcana: false,
+    forma2: null,
+    personalizaciones: null,
+    defModo: 'dado',
+    defDado: 'DES',
+    defVal: 1,
+    mdefModo: 'dado',
+    mdefDado: 'PER',
+    mdefVal: 1,
+    escDef: 2,
+    escMdef: 0,
+    init: 0,
+    mods: [],
+    cualidadId: '',
+    cualidadDetalle: ''
+  };
+}
+
+function cargarConfigCP(uid) {
+  const o = pj.equipo.objetos.find((x) => x.uid === uid);
+  const d = o ? R.resolverObjeto(o, dbTodo) : null;
+  if (!o || !d) return null;
+  const col = o.coleccion || d._col || 'otros';
+  const cfg = nuevaConfigCP(col);
+  cfg.uid = o.uid;
+  cfg.idOrig = d.id || o.ref || 'propio';
+  cfg.nombre = d.nombre || '';
+  cfg.rareza = d.rareza || (col === 'accesorios' || col === 'artefactos' ? 'raro' : 'basico');
+  cfg.coste = Number(d.coste ?? o.comprado ?? o.coste_pagado ?? 0);
+  cfg.marcial = !!d.marcial;
+  cfg.cualidad = d.cualidad || '';
+  cfg.descripcion = d.descripcion || '';
+  cfg.cuenta_como_escudo = !!d.cuenta_como_escudo;
+  cfg.cuenta_como_arma_arcana = !!d.cuenta_como_arma_arcana;
+  cfg.forma2 = d.forma2 ? JSON.parse(JSON.stringify(d.forma2)) : null;
+  cfg.personalizaciones = Array.isArray(d.personalizaciones) ? [...d.personalizaciones] : null;
+  cfg.mods = Array.isArray(d.modificadores) ? d.modificadores.map((m) => ({ stat: m.stat, valor: String(m.valor ?? '1'), ...(m.condicion ? { condicion: m.condicion } : {}) })) : [];
+
+  if (col === 'armas') {
+    cfg.categoria = d.categoria || 'espada';
+    cfg.manos = Number(d.manos) === 2 ? 2 : 1;
+    cfg.alcance = d.alcance === 'distancia' ? 'distancia' : 'cuerpo';
+    const ats = (d.precision && Array.isArray(d.precision.atributos) && d.precision.atributos.length >= 2) ? d.precision.atributos : ['DES', 'VIG'];
+    cfg.atr1 = ats[0];
+    cfg.atr2 = ats[1];
+    cfg.precBonus = Number((d.precision && d.precision.bonus) || 0);
+    cfg.danoBonus = Number((d.dano && d.dano.bonus) || 0);
+    cfg.danoTipo = (d.dano && d.dano.tipo) || 'fisico';
+  } else if (col === 'armaduras') {
+    if (d.def && d.def.fijo !== undefined) { cfg.defModo = 'fijo'; cfg.defVal = Number(d.def.fijo) || 10; }
+    else { cfg.defModo = 'dado'; cfg.defDado = (d.def && d.def.dado) || 'DES'; cfg.defVal = Number((d.def && d.def.bonus) || 0); }
+    if (d.mdef && d.mdef.fijo !== undefined) { cfg.mdefModo = 'fijo'; cfg.mdefVal = Number(d.mdef.fijo) || 10; }
+    else { cfg.mdefModo = 'dado'; cfg.mdefDado = (d.mdef && d.mdef.dado) || 'PER'; cfg.mdefVal = Number((d.mdef && d.mdef.bonus) || 0); }
+    cfg.init = Number(d.init || 0);
+  } else if (col === 'escudos') {
+    cfg.escDef = Number(d.def || 0);
+    cfg.escMdef = Number(d.mdef || 0);
+    cfg.init = Number(d.init || 0);
+  }
+  return cfg;
+}
+
+function construirCP(cfg) {
+  const nombre = (cfg.nombre || '').trim() || 'Objeto propio';
+  const mods = (cfg.mods || []).filter((m) => m && m.stat && String(m.valor).trim() !== '').map((m) => ({
+    stat: m.stat,
+    valor: String(m.valor).trim(),
+    ...(m.condicion ? { condicion: m.condicion } : {})
+  }));
+  const id = cfg.idOrig && cfg.idOrig !== 'propio' && cfg.idOrig !== 'libre' ? cfg.idOrig : 'propio';
+  if (cfg.col === 'otros') {
+    return { id: 'libre', nombre, cualidad: (cfg.cualidad || '').trim() };
+  }
+  if (cfg.col === 'artefactos') {
+    const o = { id, nombre, rareza: 'raro', descripcion: (cfg.descripcion || cfg.cualidad || '').trim() };
+    if (mods.length) o.modificadores = mods;
+    return o;
+  }
+  if (cfg.col === 'accesorios') {
+    const o = { id, nombre, rareza: 'raro', coste: Math.max(0, Number(cfg.coste) || 0), cualidad: (cfg.cualidad || '').trim() };
+    if (mods.length) o.modificadores = mods;
+    return o;
+  }
+  if (cfg.col === 'armas') {
+    const o = {
+      id,
+      nombre,
+      rareza: cfg.rareza || 'raro',
+      categoria: cfg.categoria || 'espada',
+      coste: Math.max(0, Number(cfg.coste) || 0),
+      precision: { atributos: [cfg.atr1 || 'DES', cfg.atr2 || 'VIG'], bonus: Number(cfg.precBonus) || 0 },
+      dano: { bonus: Number(cfg.danoBonus) || 0, tipo: cfg.danoTipo || 'fisico' },
+      manos: Number(cfg.manos) === 2 ? 2 : 1,
+      alcance: cfg.alcance === 'distancia' ? 'distancia' : 'cuerpo',
+      marcial: !!cfg.marcial,
+      cualidad: (cfg.cualidad || '').trim()
+    };
+    if (cfg.cuenta_como_escudo) o.cuenta_como_escudo = true;
+    if (cfg.personalizaciones) o.personalizaciones = cfg.personalizaciones;
+    if (cfg.forma2) o.forma2 = cfg.forma2;
+    if (mods.length) o.modificadores = mods;
+    return o;
+  }
+  if (cfg.col === 'armaduras') {
+    const o = {
+      id,
+      nombre,
+      rareza: cfg.rareza || 'raro',
+      coste: Math.max(0, Number(cfg.coste) || 0),
+      def: cfg.defModo === 'fijo' ? { fijo: Number(cfg.defVal) || 0 } : { dado: cfg.defDado || 'DES', bonus: Number(cfg.defVal) || 0 },
+      mdef: cfg.mdefModo === 'fijo' ? { fijo: Number(cfg.mdefVal) || 0 } : { dado: cfg.mdefDado || 'PER', bonus: Number(cfg.mdefVal) || 0 },
+      init: Number(cfg.init) || 0,
+      marcial: !!cfg.marcial,
+      cualidad: (cfg.cualidad || '').trim()
+    };
+    if (cfg.cuenta_como_arma_arcana) o.cuenta_como_arma_arcana = true;
+    if (mods.length) o.modificadores = mods;
+    return o;
+  }
+  const o = {
+    id,
+    nombre,
+    rareza: cfg.rareza || 'raro',
+    coste: Math.max(0, Number(cfg.coste) || 0),
+    def: Number(cfg.escDef) || 0,
+    mdef: Number(cfg.escMdef) || 0,
+    init: Number(cfg.init) || 0,
+    marcial: !!cfg.marcial,
+    cualidad: (cfg.cualidad || '').trim()
+  };
+  if (mods.length) o.modificadores = mods;
+  return o;
+}
+
+function validarCP(cfg) {
+  const errores = [];
+  const avisos = [];
+  if (!(cfg.nombre || '').trim()) errores.push('Indica un nombre para el objeto.');
+  const comp = new Set(R.calcular(pj, dbTodo).competencias);
+  if (cfg.marcial && ['armas', 'armaduras', 'escudos'].includes(cfg.col)) {
+    const need = cfg.col === 'armas' ? (cfg.alcance === 'cuerpo' ? 'armas_marciales_cuerpo' : 'armas_marciales_distancia')
+      : cfg.col === 'armaduras' ? 'armaduras_marciales' : 'escudos_marciales';
+    if (!comp.has(need)) avisos.push('Tu personaje no tiene la competencia marcial necesaria para equiparlo.');
+  }
+  if (cfg.col === 'armaduras') {
+    if (!cfg.marcial && cfg.defModo === 'fijo') avisos.push('Reglas: las armaduras no marciales suelen usar dado de atributo (DES) en lugar de DEF fija.');
+    if (cfg.marcial && cfg.defModo === 'dado') avisos.push('Reglas: las armaduras marciales suelen tener DEF fija (ej. 10, 11 o 12).');
+  }
+  if (cfg.col === 'armas' && cfg.rareza === 'basico' && (cfg.danoTipo !== 'fisico' || (cfg.cualidad || '').trim())) {
+    avisos.push('Reglas: un arma con tipo de daño elemental (+100 z) o cualidad suele clasificarse como Rara.');
+  }
+  if (['armaduras', 'escudos'].includes(cfg.col) && cfg.rareza === 'basico' && (cfg.cualidad || '').trim()) {
+    avisos.push('Reglas: una pieza con cualidad especial suele clasificarse como Rara.');
+  }
+  for (const m of cfg.mods || []) {
+    if (String(m.valor || '').trim() === '') continue;
+    try { R.evalExpr(m.valor, R.ctxExpr(pj, 1)); } catch (e) { errores.push(`Modificador «${m.stat}»: valor no válido (${m.valor}).`); }
+  }
+  return { errores, avisos };
+}
+
+function htmlPreviewCP(cfg) {
+  const o = construirCP(cfg);
+  const { errores, avisos } = validarCP(cfg);
+  const linea = cfg.col === 'otros' ? (o.cualidad || 'Objeto narrativo / libre (no equipable)')
+    : cfg.col === 'artefactos' ? (o.descripcion || 'Artefacto')
+      : F.lineaObjeto({ ...o, _col: cfg.col }, dbTodo);
+  const modsTxt = (o.modificadores || []).map((m) => `${m.stat} ${Number(m.valor) >= 0 && !String(m.valor).startsWith('+') ? '+' + m.valor : m.valor}`).join(' · ');
+  return `<div class="tarjeta" style="padding:10px">
+    <div class="fila entre"><strong>${esc(o.nombre)}</strong>${o.coste !== undefined ? `<span class="mono small">${o.coste} z</span>` : ''}</div>
+    <div class="muted small mono">${esc(linea)}</div>
+    ${o.cualidad && cfg.col !== 'otros' ? `<div class="small" style="margin-top:4px">${esc(o.cualidad)}</div>` : ''}
+    ${modsTxt ? `<div class="small faint" style="margin-top:4px">Modificadores: ${esc(modsTxt)}</div>` : ''}
+    ${errores.length || avisos.length ? `<ul class="validacion" style="margin-top:6px">${errores.map((x) => `<li class="error">${esc(x)}</li>`).join('')}${avisos.map((x) => `<li class="aviso">${esc(x)}</li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+
+function actualizarPreviewCP() {
+  const box = document.getElementById('cp-preview');
+  if (box && ui.cp) box.innerHTML = htmlPreviewCP(ui.cp);
+}
+
+function renderDialogoCP() {
+  const cfg = ui.cp;
+  if (!cfg) return;
+  const editando = !!cfg.uid;
+  const tipos = [['armas', 'Arma'], ['armaduras', 'Armadura'], ['escudos', 'Escudo'], ['accesorios', 'Accesorio'], ['artefactos', 'Artefacto'], ['otros', 'Otro (libre)']];
+  const tipoCual = { armas: 'arma', armaduras: 'armadura', escudos: 'escudo', accesorios: 'accesorio' }[cfg.col];
+  const cuals = tipoCual ? dbTodo.col.cualidades.filter((q) => q.aplica.includes(tipoCual)) : [];
+  const cats = tabla(dbTodo, 'categorias_arma');
+  const dTipos = tabla(dbTodo, 'tipos_dano');
+
+  let campos = '';
+  if (cfg.col === 'armas') {
+    campos = `<div class="rejilla c3">
+        <label class="campo"><span>Categoría</span><select data-cp="categoria">${cats.map((c) => `<option value="${c.id}" ${cfg.categoria === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+        <label class="campo"><span>Manos</span><select data-cp="manos"><option value="1" ${cfg.manos === 1 ? 'selected' : ''}>1 mano</option><option value="2" ${cfg.manos === 2 ? 'selected' : ''}>2 manos</option></select></label>
+        <label class="campo"><span>Alcance</span><select data-cp="alcance"><option value="cuerpo" ${cfg.alcance === 'cuerpo' ? 'selected' : ''}>Cuerpo a cuerpo</option><option value="distancia" ${cfg.alcance === 'distancia' ? 'selected' : ''}>A distancia</option></select></label>
+      </div>
+      <div class="rejilla c3">
+        <label class="campo"><span>Atributo 1 (prec.)</span><select data-cp="atr1">${R.ATR.map((a) => `<option value="${a}" ${cfg.atr1 === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+        <label class="campo"><span>Atributo 2 (prec.)</span><select data-cp="atr2">${R.ATR.map((a) => `<option value="${a}" ${cfg.atr2 === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+        <label class="campo"><span>Bono de precisión</span><input type="number" data-cp="precBonus" value="${cfg.precBonus}" style="width:100%"></label>
+      </div>
+      <div class="rejilla c3">
+        <label class="campo"><span>Daño (TM + X)</span><input type="number" data-cp="danoBonus" value="${cfg.danoBonus}" style="width:100%"></label>
+        <label class="campo"><span>Tipo de daño</span><select data-cp="danoTipo">${dTipos.map((t) => `<option value="${t.id}" ${cfg.danoTipo === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select></label>
+        <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding-bottom:6px">
+          <label class="fila small" style="flex-wrap:nowrap"><input type="checkbox" data-cp="marcial" ${cfg.marcial ? 'checked' : ''}> Marcial</label>
+          <label class="fila small" style="flex-wrap:nowrap"><input type="checkbox" data-cp="cuenta_como_escudo" ${cfg.cuenta_como_escudo ? 'checked' : ''}> Cuenta como escudo</label>
+        </div>
+      </div>`;
+  } else if (cfg.col === 'armaduras') {
+    campos = `<div class="rejilla c2">
+        <div class="tarjeta" style="padding:10px">
+          <span class="small muted" style="display:block;margin-bottom:6px">Defensa (DEF)</span>
+          <div class="fila">
+            <select data-cp="defModo" style="width:auto"><option value="dado" ${cfg.defModo === 'dado' ? 'selected' : ''}>Dado + bono</option><option value="fijo" ${cfg.defModo === 'fijo' ? 'selected' : ''}>Valor fijo</option></select>
+            ${cfg.defModo === 'dado' ? `<select data-cp="defDado" style="width:auto">${R.ATR.map((a) => `<option value="${a}" ${cfg.defDado === a ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}
+            <input type="number" data-cp="defVal" value="${cfg.defVal}" aria-label="Valor DEF" style="width:76px">
+          </div>
+        </div>
+        <div class="tarjeta" style="padding:10px">
+          <span class="small muted" style="display:block;margin-bottom:6px">Defensa Mágica (D.Mág)</span>
+          <div class="fila">
+            <select data-cp="mdefModo" style="width:auto"><option value="dado" ${cfg.mdefModo === 'dado' ? 'selected' : ''}>Dado + bono</option><option value="fijo" ${cfg.mdefModo === 'fijo' ? 'selected' : ''}>Valor fijo</option></select>
+            ${cfg.mdefModo === 'dado' ? `<select data-cp="mdefDado" style="width:auto">${R.ATR.map((a) => `<option value="${a}" ${cfg.mdefDado === a ? 'selected' : ''}>${a}</option>`).join('')}</select>` : ''}
+            <input type="number" data-cp="mdefVal" value="${cfg.mdefVal}" aria-label="Valor D.Mág" style="width:76px">
+          </div>
+        </div>
+      </div>
+      <div class="fila">
+        <label class="campo"><span>Mod. Iniciativa</span><input type="number" data-cp="init" value="${cfg.init}"></label>
+        <label class="fila small" style="margin-top:18px"><input type="checkbox" data-cp="marcial" ${cfg.marcial ? 'checked' : ''}> Marcial</label>
+        <label class="fila small" style="margin-top:18px"><input type="checkbox" data-cp="cuenta_como_arma_arcana" ${cfg.cuenta_como_arma_arcana ? 'checked' : ''}> Cuenta como arma arcana</label>
+      </div>`;
+  } else if (cfg.col === 'escudos') {
+    campos = `<div class="rejilla c4">
+      <label class="campo"><span>DEF +</span><input type="number" data-cp="escDef" value="${cfg.escDef}" style="width:100%"></label>
+      <label class="campo"><span>D.Mág +</span><input type="number" data-cp="escMdef" value="${cfg.escMdef}" style="width:100%"></label>
+      <label class="campo"><span>Iniciativa</span><input type="number" data-cp="init" value="${cfg.init}" style="width:100%"></label>
+      <label class="fila small" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-cp="marcial" ${cfg.marcial ? 'checked' : ''}> Marcial</label>
+    </div>`;
+  }
+
+  const cuerpo = `<div class="pila">
+    <div class="segmento" style="flex-wrap:wrap">${tipos.map(([id, n]) => `<button type="button" data-act="cp-col" data-id="${id}" aria-pressed="${cfg.col === id}">${n}</button>`).join('')}</div>
+    <div class="rejilla ${['armas', 'armaduras', 'escudos'].includes(cfg.col) ? 'c3' : cfg.col === 'accesorios' ? 'c2' : ''}">
+      <label class="campo" style="grid-column:${['artefactos', 'otros'].includes(cfg.col) ? '1 / -1' : 'auto'}"><span>Nombre</span><input type="text" data-cp="nombre" value="${esc(cfg.nombre)}"></label>
+      ${['armas', 'armaduras', 'escudos'].includes(cfg.col) ? `<label class="campo"><span>Rareza</span><select data-cp="rareza"><option value="basico" ${cfg.rareza === 'basico' ? 'selected' : ''}>Básico</option><option value="raro" ${cfg.rareza === 'raro' ? 'selected' : ''}>Raro</option><option value="personalizada" ${cfg.rareza === 'personalizada' ? 'selected' : ''}>Personalizado</option></select></label>` : ''}
+      ${!['artefactos', 'otros'].includes(cfg.col) ? `<label class="campo"><span>Coste (zenit)</span><input type="number" data-cp="coste" min="0" value="${cfg.coste}" style="width:100%"></label>` : ''}
+    </div>
+    ${campos}
+    ${cuals.length ? `<div class="fila" style="align-items:flex-end">
+      <label class="campo" style="flex:1;min-width:180px"><span>Aplicar cualidad de las reglas (opcional)</span>
+        <select data-cp="cualidadId"><option value="">— Elegir cualidad —</option>${cuals.map((q) => `<option value="${q.id}" ${cfg.cualidadId === q.id ? 'selected' : ''}>${esc(q.nombre)} (+${q.coste} z)</option>`).join('')}</select>
+      </label>
+      <input type="text" data-cp="cualidadDetalle" value="${esc(cfg.cualidadDetalle)}" placeholder="Detalle (ej. fuego, envenenado)" style="width:170px">
+      <button type="button" class="btn peq" data-act="cp-aplicar-cualidad">Aplicar</button>
+    </div>` : ''}
+    <label class="campo"><span>${cfg.col === 'artefactos' ? 'Descripción y efecto' : cfg.col === 'otros' ? 'Descripción' : 'Cualidad / efecto especial'}</span>
+      <textarea data-cp="${cfg.col === 'artefactos' ? 'descripcion' : 'cualidad'}" rows="2">${esc(cfg.col === 'artefactos' ? cfg.descripcion : cfg.cualidad)}</textarea>
+    </label>
+    ${cfg.col !== 'otros' ? `<div class="pila">
+      <div class="fila entre"><span class="small muted">Modificadores automáticos en ficha</span><button type="button" class="btn peq" data-act="cp-mod-add">+ Añadir modificador</button></div>
+      ${cfg.mods.map((m, i) => `<div class="fila" style="flex-wrap:nowrap">
+        <select data-cp-mod-stat="${i}" style="flex:1">${STATS_MOD_EQ.map(([k, n]) => `<option value="${k}" ${m.stat === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <input type="text" data-cp-mod-val="${i}" value="${esc(m.valor)}" placeholder="+1 o -1" style="width:90px">
+        <button type="button" class="btn icono fantasma" data-act="cp-mod-del" data-i="${i}" aria-label="Quitar modificador">${ICON.x}</button>
+      </div>`).join('')}
+    </div>` : ''}
+    <div id="cp-preview">${htmlPreviewCP(cfg)}</div>
+  </div>`;
+
+  const { errores } = validarCP(cfg);
+  const coste = Math.max(0, Number(cfg.coste) || 0);
+  const soloBasico = creando() && !libre() && cfg.rareza === 'raro' && !['artefactos', 'otros'].includes(cfg.col);
+  const pie = editando
+    ? `<button class="btn" type="button" data-act="cerrar-dialogo">Cancelar</button>
+       <button class="btn primario" type="button" data-act="cp-guardar" ${errores.length ? 'disabled' : ''}>Guardar cambios</button>`
+    : `<button class="btn" type="button" data-act="cerrar-dialogo">Cancelar</button>
+       ${cfg.col === 'otros' || cfg.col === 'artefactos'
+         ? `<button class="btn primario" type="button" data-act="cp-crear" data-modo="gratis" ${errores.length ? 'disabled' : ''}>Añadir</button>`
+         : `${creando() && !libre() && cfg.rareza !== 'raro' ? '' : `<button class="btn" type="button" data-act="cp-crear" data-modo="gratis" ${errores.length ? 'disabled' : ''}>Añadir sin coste</button>`}
+            ${soloBasico ? '' : `<button class="btn primario" type="button" data-act="cp-crear" data-modo="comprar" ${errores.length ? 'disabled' : ''}>Comprar (${coste} z)</button>`}`}`;
+  abrirDialogo(editando ? `Editar · ${cfg.nombre || 'Objeto'}` : 'Crear objeto propio', cuerpo, pie);
+}
+
+function guardarCP(modo) {
+  const cfg = ui.cp;
+  if (!cfg) return;
+  const { errores } = validarCP(cfg);
+  if (errores.length) return toast(errores[0], 'err');
+  const o = construirCP(cfg);
+  if (!cfg.uid) {
+    cerrarDialogo();
+    anadirObjeto({ coleccion: cfg.col, personalizado: o }, o.coste || 0, modo, o);
+    return;
+  }
+  const item = pj.equipo.objetos.find((x) => x.uid === cfg.uid);
+  if (!item) return;
+  item.coleccion = cfg.col;
+  delete item.ref;
+  item.personalizado = o;
+  if (item.coste_pagado) item.coste_pagado = o.coste || 0;
+  const eqp = pj.equipo.equipado;
+  const estabaMp = eqp.mano_principal === item.uid;
+  const estabaMs = eqp.mano_secundaria === item.uid;
+  if (cfg.col === 'otros' || cfg.col === 'artefactos') {
+    for (const r of R.RANURAS) if (eqp[r] === item.uid) eqp[r] = null;
+  } else if (cfg.col === 'armas') {
+    if (eqp.armadura === item.uid) eqp.armadura = null;
+    if (eqp.accesorio === item.uid) eqp.accesorio = null;
+    if ((estabaMp || estabaMs) && o.manos === 2) { eqp.mano_principal = item.uid; eqp.mano_secundaria = item.uid; }
+    else if (estabaMp && estabaMs && o.manos === 1) { eqp.mano_secundaria = null; }
+  } else if (cfg.col === 'escudos') {
+    if (eqp.armadura === item.uid) eqp.armadura = null;
+    if (eqp.accesorio === item.uid) eqp.accesorio = null;
+    if (estabaMp && estabaMs) eqp.mano_principal = null;
+  } else if (cfg.col === 'armaduras') {
+    if (estabaMp) eqp.mano_principal = null;
+    if (estabaMs) eqp.mano_secundaria = null;
+    if (eqp.accesorio === item.uid) eqp.accesorio = null;
+  } else if (cfg.col === 'accesorios') {
+    if (estabaMp) eqp.mano_principal = null;
+    if (estabaMs) eqp.mano_secundaria = null;
+    if (eqp.armadura === item.uid) eqp.armadura = null;
+  }
+  cerrarDialogo();
+  toast(`${o.nombre} actualizado.`);
+  cambio();
+}
+
 function renderDialogoPecInventada() {
   abrirDialogo(ui.pec.editando ? 'Editar peculiaridad inventada' : 'Nueva peculiaridad inventada', `<div class="pila">
     <label class="campo"><span>Nombre</span><input type="text" data-pec="nombre" value="${esc(ui.pec.nombre)}"></label>
@@ -928,7 +1304,7 @@ function abrirDialogo(titulo, cuerpo, pie) {
   if (!d.open) d.showModal();
   d.querySelector('.cuerpo-d').scrollTop = scroll;
 }
-function cerrarDialogo() { const d = document.getElementById('dialogo'); if (d.open) d.close(); ui.ap = ui.rm = ui.ol = ui.pec = null; }
+function cerrarDialogo() { const d = document.getElementById('dialogo'); if (d.open) d.close(); ui.ap = ui.rm = ui.cp = ui.ol = ui.pec = null; }
 
 // =========================================================== VÍNCULOS
 function panelVinculos() {
@@ -1387,6 +1763,35 @@ function accion(act, ds, el, ev) {
     case 'rm-crear': { const o = construirRM(); if (!o) return; const col = { arma: 'armas', armadura: 'armaduras', escudo: 'escudos', accesorio: 'accesorios' }[ui.rm.tipo]; cerrarDialogo(); anadirObjeto({ coleccion: col, personalizado: o }, o.coste, ds.modo, o); return; }
     case 'abrir-ol': ui.ol = { nombre: '', cualidad: '' }; renderDialogoOL(); return;
     case 'ol-crear': { if (!ui.ol.nombre.trim()) return toast('Ponle un nombre.', 'err'); const o = { id: 'libre', nombre: ui.ol.nombre, cualidad: ui.ol.cualidad }; cerrarDialogo(); anadirObjeto({ coleccion: 'otros', personalizado: o }, 0, 'gratis', o); return; }
+    case 'abrir-cp': ui.cp = nuevaConfigCP(); renderDialogoCP(); return;
+    case 'editar-obj': { const cfg = cargarConfigCP(ds.uid); if (cfg) { ui.cp = cfg; renderDialogoCP(); } return; }
+    case 'cp-col': if (ui.cp) {
+      ui.cp.col = ds.id;
+      if (ds.id === 'accesorios' || ds.id === 'artefactos') ui.cp.rareza = 'raro';
+      if (!ui.cp.uid && ds.id === 'accesorios' && ui.cp.coste < 300) ui.cp.coste = 500;
+      renderDialogoCP();
+    } return;
+    case 'cp-aplicar-cualidad': if (ui.cp) {
+      const q = ui.cp.cualidadId ? get(dbTodo, 'cualidades', ui.cp.cualidadId) : null;
+      if (!q) return toast('Elige primero una cualidad de la lista.', 'err');
+      const det = (ui.cp.cualidadDetalle || '').trim();
+      const texto = q.efecto + (det ? ` (${det})` : '');
+      ui.cp.cualidad = ui.cp.cualidad ? `${ui.cp.cualidad} ${texto}` : texto;
+      ui.cp.coste = Math.max(0, Number(ui.cp.coste) || 0) + (q.coste || 0);
+      ui.cp.rareza = 'raro';
+      for (const m of q.modificadores || []) {
+        if (!ui.cp.mods.some((x) => x.stat === m.stat && String(x.valor) === String(m.valor))) {
+          ui.cp.mods.push({ stat: m.stat, valor: String(m.valor), ...(m.condicion ? { condicion: m.condicion } : {}) });
+        }
+      }
+      ui.cp.cualidadId = '';
+      ui.cp.cualidadDetalle = '';
+      renderDialogoCP();
+    } return;
+    case 'cp-mod-add': if (ui.cp) { ui.cp.mods.push({ stat: 'def', valor: '1' }); renderDialogoCP(); } return;
+    case 'cp-mod-del': if (ui.cp) { ui.cp.mods.splice(Number(ds.i), 1); renderDialogoCP(); } return;
+    case 'cp-crear': guardarCP(ds.modo); return;
+    case 'cp-guardar': guardarCP(); return;
     case 'cerrar-dialogo': cerrarDialogo(); return;
 
     // vínculos
@@ -1509,6 +1914,15 @@ document.addEventListener('change', (e) => {
   if (t.dataset.nvTema !== undefined) { ui.nivel.tema = t.value; return; }
   if (t.dataset.ap !== undefined || t.dataset.apPers !== undefined) { editarAP(t); return; }
   if (t.dataset.rm) { ui.rm[t.dataset.rm] = t.value; renderDialogoRM(); return; }
+  if (t.dataset.cp && ui.cp) {
+    const k = t.dataset.cp;
+    if (t.type === 'checkbox') ui.cp[k] = t.checked;
+    else if (t.type === 'number' || k === 'manos') ui.cp[k] = Number(t.value) || 0;
+    else ui.cp[k] = t.value;
+    if (!['nombre', 'cualidad', 'descripcion', 'cualidadDetalle'].includes(k)) renderDialogoCP();
+    return;
+  }
+  if (t.dataset.cpModStat !== undefined && ui.cp) { ui.cp.mods[Number(t.dataset.cpModStat)].stat = t.value; actualizarPreviewCP(); return; }
   if (t.dataset.bind && t.dataset.num) { bind(t); cambio({ panel: false }); }
 });
 
@@ -1521,6 +1935,20 @@ document.addEventListener('input', (e) => {
   if (t.dataset.elecLista !== undefined) { const s = storeDe(decFuente(t.dataset.f)); s[t.dataset.clave][Number(t.dataset.elecLista)] = t.value; cambio({ panel: false }); return; }
   if (t.dataset.ap === 'nombre' || t.dataset.ap === 'forma2.nombre') { setPath(ui.ap, t.dataset.ap, t.value); return; }
   if (t.dataset.rm === 'nombre' || t.dataset.rm === 'detalle') { ui.rm[t.dataset.rm] = t.value; return; }
+  if (t.dataset.cp && ui.cp) {
+    const k = t.dataset.cp;
+    if (t.type === 'number') ui.cp[k] = Number(t.value) || 0;
+    else if (t.type !== 'checkbox' && t.tagName !== 'SELECT') ui.cp[k] = t.value;
+    actualizarPreviewCP();
+    const invalido = validarCP(ui.cp).errores.length > 0;
+    document.querySelectorAll('[data-act="cp-guardar"], [data-act="cp-crear"]').forEach((b) => { b.disabled = invalido; });
+    return;
+  }
+  if (t.dataset.cpModVal !== undefined && ui.cp) {
+    ui.cp.mods[Number(t.dataset.cpModVal)].valor = t.value;
+    actualizarPreviewCP();
+    return;
+  }
   if (t.dataset.ol) { ui.ol[t.dataset.ol] = t.value; return; }
   if (t.dataset.pec) { ui.pec[t.dataset.pec] = t.value; }
 });
@@ -1577,6 +2005,6 @@ document.getElementById('reemplazar').addEventListener('change', async (e) => {
   } catch (err) { toast(err.message, 'err'); }
 });
 
-document.getElementById('dialogo').addEventListener('close', () => { ui.ap = ui.rm = ui.ol = ui.pec = null; });
+document.getElementById('dialogo').addEventListener('close', () => { ui.ap = ui.rm = ui.cp = ui.ol = ui.pec = null; });
 
 iniciar();
