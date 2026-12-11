@@ -1,0 +1,8 @@
+# __template/hard_surface__ : hard-surface concept art (element + function + IP visual inspiration)
+hard-surface concept art of a __hard_surface/element__ designed for __hard_surface/function__, __hard_surface/inspiration__ visual inspiration, __art/style/digital__, __color/palette__, __art/lighting__, __art/quality__
+orthographic turnaround sheet of a __hard_surface/element__ built for __hard_surface/function__, styled after __hard_surface/inspiration__, front side and back views, clean __color/neutral__ background, intricate mechanical joints and panel lines, __art/quality__
+3D hard-surface render of a __hard_surface/element__ engineered for __hard_surface/function__, inspired by __hard_surface/inspiration__, exposed hydraulics and weathered __material/metal__, __art/camera/angle__, __art/lighting__, __art/quality__
+industrial design blueprint and cutaway of a __hard_surface/element__ for __hard_surface/function__, __hard_surface/inspiration__ aesthetic, technical callouts and schematic details, __art/style/drawing__, __color/cool__ background
+__hard_surface/inspiration__ inspired __hard_surface/element__ performing __hard_surface/function__ in a __location/scifi__, __scene/weather__, __art/camera__, __art/lighting__, __art/quality__
+close-up detail shot of a __hard_surface/element__ specialized in __hard_surface/function__, __hard_surface/inspiration__ design language, __material/finish__ __material/metal__ plating, decals and warning stencils, __art/lighting__, __art/quality__
+__art/camera/shot__ of a __hard_surface/element__ built for __hard_surface/function__, __hard_surface/inspiration__ visual style, __landscape__, __art/mood__ mood, __art/style/digital__, __art/quality__

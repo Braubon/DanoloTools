@@ -1154,7 +1154,7 @@ function showTab(name) {
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
 const IDEA_NAMES = {
-  fantasy_character: 'Personaje de fantasía', scifi_character: 'Personaje sci-fi', creature: 'Criaturas',
+  fantasy_character: 'Personaje de fantasía', scifi_character: 'Personaje sci-fi', hard_surface: 'Hard-Surface', creature: 'Criaturas',
   prop: 'Props y objetos', landscape: 'Paisajes', location: 'Lugares e interiores', vehicle: 'Vehículos',
   still_life: 'Bodegón y objetos', mashup: 'Mezclas raras', random: 'Cualquiera'
 };
@@ -1166,7 +1166,7 @@ function renderIdeas() {
     el.innerHTML = '<h3>Ideas base</h3><p class="sub">Crea la carpeta <code>wildcards/template/</code> y pon dentro .txt con prompts completos (uno por línea). Aparecerán aquí.</p>';
     return;
   }
-  const order = ['fantasy_character', 'scifi_character', 'creature', 'prop', 'landscape', 'location', 'vehicle', 'still_life', 'mashup'];
+  const order = ['fantasy_character', 'scifi_character', 'hard_surface', 'creature', 'prop', 'landscape', 'location', 'vehicle', 'still_life', 'mashup'];
   tpls.sort((a, b) => {
     const ia = order.indexOf(a.slice(9)), ib = order.indexOf(b.slice(9));
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);

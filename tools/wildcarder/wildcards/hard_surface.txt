@@ -1,0 +1,4 @@
+# __hard_surface__ : hard-surface mechanical design (element + function + IP visual inspiration)
+__hard_surface/element__ designed for __hard_surface/function__, __hard_surface/inspiration__ visual inspiration
+__hard_surface/element__ built for __hard_surface/function__, styled after __hard_surface/inspiration__
+__hard_surface/inspiration__ inspired __hard_surface/element__ engineered for __hard_surface/function__

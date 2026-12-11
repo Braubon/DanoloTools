@@ -1,0 +1,41 @@
+# __hard_surface/element__ : hard-surface mechanical subjects (robots, mechas, vehicles, drones, hardware...)
+humanoid robot
+bipedal mecha
+heavy assault mecha
+light scout mech
+quadruped spider mech
+hexapod walker mech
+arachnid drone
+tactical combat drone
+autonomous surveillance drone
+heavy cargo drone
+hovering gunship
+VTOL dropship
+armored personnel carrier
+main battle tank
+artillery walker
+tracked siege vehicle
+off-road exploration rover
+planetary mining rig
+industrial exoskeleton
+powered exosuit
+autonomous turret
+stationary defense cannon
+orbital spacefighter
+interplanetary freighter
+atmospheric shuttle
+submersible exploration pod
+high-speed hoverbike
+futuristic armored truck
+monowheel reconnaissance vehicle
+mechanical prosthetic limb
+cybernetic servo-arm
+modular utility bot
+automated factory manipulator
+mobile command center
+armored train locomotive
+mecha cockpit module
+hovertank
+stealth reconnaissance craft
+bipedal security android
+heavy loader mech
