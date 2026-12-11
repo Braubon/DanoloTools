@@ -298,7 +298,7 @@ function vistaPersonaje(p) {
         <div class="meta">${esc([i.identidad, i.tema, i.origen].filter(Boolean).join(' · '))}</div>
         <div class="meta2">${esc([`Nivel ${pj.nivel}`, F.resumenClases(pj, db), i.especie, i.apodo || i.pronombres, i.jugador ? 'Jugador/a: ' + i.jugador : ''].filter(Boolean).join(' · '))}</div></div>
       <div class="pila" style="align-items:flex-end;gap:6px">
-        <div class="chips"><span class="chip acento">PF ${pj.pf}</span><span class="chip">PX ${pj.px}</span><span class="chip">${pj.zenit} z</span>
+        <div class="chips"><span class="chip acento">PF ${pj.pf}</span><span class="chip">PX ${pj.px}</span>${p.origen === 'nube' && esDjEfectivo() ? `<button class="chip acento" data-act="editar-zenit" data-key="${esc(p.key)}" title="Cambiar zenits manualmente">${pj.zenit} z ✎</button>` : `<span class="chip">${pj.zenit} z</span>`}
           ${p.origen === 'nube' ? '<span class="chip" title="Guardado en la partida">Partida</span>' : p.origen === 'carpeta' ? '<span class="chip" title="Cargado desde la carpeta personajes/">Carpeta</span>' : '<span class="chip" title="Cargado desde tu equipo">Local</span>'}</div>
         <div class="fila" style="gap:6px">
           ${puedeNivel ? `<a class="btn peq ${pj.px >= 10 ? 'primario' : ''}" href="../generador/index.html?nube=${encodeURIComponent(pj.id)}&partida=${encodeURIComponent(partidaActual)}">${pj.px >= 10 ? 'Subir nivel' : 'Editar ficha'}</a>` : ''}
@@ -644,6 +644,23 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'cerrar-dialogo': cerrarDialogo(); break;
+    case 'editar-zenit': {
+      const p = pjs.find((x) => x.key === ds.key);
+      if (!p || p.origen !== 'nube' || !esDjEfectivo()) break;
+      F.abrirDialogoZenit(document.getElementById('dialogo'), p.pj, async (valor) => {
+        const r = await fetch(`/api/datos/?accion=ajustar&partida=${encodeURIComponent(partidaActual)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clave: `pj:${p.pj.id}`, zenit: valor, partida: partidaActual })
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+        if (typeof j.zenit === 'number') p.pj.zenit = j.zenit;
+        render();
+        toast(j.texto || 'Zenits actualizados.');
+      });
+      break;
+    }
     case 'reemplazar-pj': {
       reemplazarKey = ds.key;
       const inp = document.getElementById('reemplazar-pj');

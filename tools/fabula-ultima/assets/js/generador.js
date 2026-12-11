@@ -656,7 +656,7 @@ function panelEquipo() {
   const atlasActivos = db.atlas.filter((a) => a.activo);
   h += `<div class="tarjeta"><div class="fila" style="margin-bottom:10px">
       <div class="segmento">${cols.map(([id, n]) => `<button data-act="tienda-col" data-id="${id}" aria-pressed="${t.col === id}">${n}</button>`).join('')}</div>
-      ${['armas', 'armaduras', 'escudos'].includes(t.col) ? `<div class="segmento">${[['basico', 'Básico'], ['raro', 'Raro']].map(([id, n]) => `<button data-act="tienda-rareza" data-id="${id}" aria-pressed="${t.rareza === id}">${n}</button>`).join('')}</div>` : ''}
+      ${['armas', 'armaduras', 'escudos'].includes(t.col) ? `<div class="segmento">${[['todos', 'Todos'], ['basico', 'Básico'], ['raro', 'Raro']].map(([id, n]) => `<button data-act="tienda-rareza" data-id="${id}" aria-pressed="${t.rareza === id}">${n}</button>`).join('')}</div>` : ''}
       ${atlasActivos.length > 1 ? `<select data-act="tienda-atlas" style="width:auto"><option value="">Todos los libros</option>${atlasActivos.map((a) => `<option value="${a.id}" ${t.atlas === a.id ? 'selected' : ''}>${esc(a.abreviatura || a.nombre)}</option>`).join('')}</select>` : ''}
       <div class="buscador" style="flex:1;min-width:160px"><input type="search" placeholder="Buscar" value="${esc(t.q)}" data-act-input="tienda-q" aria-label="Buscar en el catálogo"></div>
     </div><div id="tienda-lista">${listaTienda()}</div></div></div>`;
@@ -682,7 +682,7 @@ function listaTienda() {
   const t = ui.tienda;
   const q = normTxt(t.q.trim());
   let items = db.col[t.col] || [];
-  if (['armas', 'armaduras', 'escudos'].includes(t.col)) items = items.filter((x) => (x.rareza || 'basico') === t.rareza);
+  if (['armas', 'armaduras', 'escudos'].includes(t.col) && t.rareza !== 'todos') items = items.filter((x) => (x.rareza || 'basico') === t.rareza);
   items = items.filter((x) => x.comprable !== false);
   if (t.atlas) items = items.filter((x) => x._atlas === t.atlas);
   if (q) items = items.filter((x) => normTxt(x.nombre + ' ' + (x.cualidad || '') + ' ' + (x.efecto || '') + ' ' + (x.categoria || '')).includes(q));
@@ -1371,7 +1371,7 @@ function accion(act, ds, el, ev) {
     }
 
     // equipo
-    case 'tienda-col': ui.tienda.col = ds.id; if (!['armas', 'armaduras', 'escudos'].includes(ds.id)) ui.tienda.rareza = 'raro'; else if (ui.tienda.rareza === 'raro' && creando()) ui.tienda.rareza = 'basico'; renderPanel(); return;
+    case 'tienda-col': ui.tienda.col = ds.id; if (creando() && !libre() && ['armas', 'armaduras', 'escudos'].includes(ds.id) && ui.tienda.rareza === 'raro') ui.tienda.rareza = 'basico'; renderPanel(); return;
     case 'tienda-rareza': ui.tienda.rareza = ds.id; renderPanel(); return;
     case 'tienda-atlas': ui.tienda.atlas = el.value; document.getElementById('tienda-lista').innerHTML = listaTienda(); return;
     case 'tienda-q': ui.tienda.q = el.value; document.getElementById('tienda-lista').innerHTML = listaTienda(); return;

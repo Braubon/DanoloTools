@@ -190,3 +190,65 @@ export function abrirDialogoReemplazo(dialogEl, actual, nuevo, db, alConfirmar) 
   };
   if (!dialogEl.open) dialogEl.showModal();
 }
+
+function previsualizarZenit(actual, texto) {
+  const t = String(texto || '').trim().replace(/\s+/g, '').replace(/−/g, '-');
+  if (/^[+-]\d+$/.test(t)) return Math.max(0, actual + Number(t));
+  if (/^\d+$/.test(t)) return Math.max(0, Number(t));
+  return null;
+}
+
+/** Diálogo compartido para modificar los zenits de un personaje manualmente (+N, -N o cantidad exacta). */
+export function abrirDialogoZenit(dialogEl, pj, alGuardar) {
+  if (!dialogEl || !pj) return;
+  const actual = Number(pj.zenit) || 0;
+  const nombre = (pj.identidad && pj.identidad.nombre) || 'Personaje';
+  const deltas = [-500, -100, -50, 50, 100, 500];
+  dialogEl.innerHTML = `<div class="cab"><h2>Zenits · ${esc(nombre)}</h2><button class="btn icono fantasma" type="button" data-zen-cerrar aria-label="Cerrar">${ICON.x}</button></div>
+    <div class="cuerpo-d"><div class="pila">
+      <div class="fila entre"><span class="muted small">Saldo actual</span><strong class="mono">${actual} z</strong></div>
+      <label class="campo"><span>Nuevo saldo o ajuste (+N / -N)</span>
+        <input type="text" id="zen-input" value="${actual}" placeholder="Ej. 500, +150, -50" autocomplete="off">
+      </label>
+      <div class="fila" style="gap:6px">${deltas.map((d) => `<button type="button" class="btn peq" data-zen-delta="${d}">${d > 0 ? `+${d}` : d}</button>`).join('')}</div>
+      <div class="small muted">Resultado: <strong class="mono" id="zen-prev">${actual} z</strong></div>
+    </div></div>
+    <div class="pie"><button class="btn" type="button" data-zen-cerrar>Cancelar</button><button class="btn primario" type="button" data-zen-ok>Guardar</button></div>`;
+  const inp = dialogEl.querySelector('#zen-input');
+  const prev = dialogEl.querySelector('#zen-prev');
+  const btnOk = dialogEl.querySelector('[data-zen-ok]');
+  const actualizarPrev = () => {
+    const res = previsualizarZenit(actual, inp.value);
+    prev.textContent = res === null ? 'Valor no válido' : `${res} z`;
+    prev.style.color = res === null ? 'var(--err)' : '';
+    btnOk.disabled = res === null;
+  };
+  const cerrar = () => { if (dialogEl.open) dialogEl.close(); };
+  dialogEl.querySelectorAll('[data-zen-cerrar]').forEach((b) => { b.onclick = cerrar; });
+  dialogEl.querySelectorAll('[data-zen-delta]').forEach((b) => {
+    b.onclick = () => {
+      const base = previsualizarZenit(actual, inp.value);
+      inp.value = String(Math.max(0, (base === null ? actual : base) + Number(b.dataset.zenDelta)));
+      actualizarPrev();
+      inp.focus();
+    };
+  });
+  inp.oninput = actualizarPrev;
+  inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!btnOk.disabled) btnOk.click(); } };
+  btnOk.onclick = async () => {
+    const val = inp.value.trim();
+    if (previsualizarZenit(actual, val) === null) { toast('Usa un número exacto o +N / -N.', 'err'); return; }
+    btnOk.disabled = true;
+    try {
+      await alGuardar(val);
+      cerrar();
+    } catch (err) {
+      toast((err && err.message) || 'No se pudieron actualizar los zenits.', 'err');
+    } finally {
+      btnOk.disabled = false;
+    }
+  };
+  if (!dialogEl.open) dialogEl.showModal();
+  inp.focus();
+  inp.select();
+}

@@ -69,6 +69,29 @@
   "cualidad": ""
  },
  {
+  "id": "ballesta-de-repeticion",
+  "nombre": "Ballesta de repetición",
+  "nombre_original": "Repeating Crossbow",
+  "rareza": "basico",
+  "categoria": "arco",
+  "coste": 200,
+  "precision": {
+   "atributos": [
+    "DES",
+    "PER"
+   ],
+   "bonus": 0
+  },
+  "dano": {
+   "bonus": 8,
+   "tipo": "fisico"
+  },
+  "manos": 2,
+  "alcance": "distancia",
+  "marcial": false,
+  "cualidad": ""
+ },
+ {
   "id": "arco-corto",
   "nombre": "Arco corto",
   "nombre_original": "Shortbow",
@@ -251,6 +274,29 @@
   "manos": 1,
   "alcance": "cuerpo",
   "marcial": false,
+  "cualidad": ""
+ },
+ {
+  "id": "maza-pesada",
+  "nombre": "Maza pesada",
+  "nombre_original": "Heavy Mace",
+  "rareza": "basico",
+  "categoria": "pesada",
+  "coste": 200,
+  "precision": {
+   "atributos": [
+    "VIG",
+    "VIG"
+   ],
+   "bonus": 0
+  },
+  "dano": {
+   "bonus": 6,
+   "tipo": "fisico"
+  },
+  "manos": 1,
+  "alcance": "cuerpo",
+  "marcial": true,
   "cualidad": ""
  },
  {

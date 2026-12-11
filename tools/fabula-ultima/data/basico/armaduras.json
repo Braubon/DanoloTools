@@ -54,6 +54,24 @@
   "cualidad": ""
  },
  {
+  "id": "atuendo-de-cuero-reforzado",
+  "nombre": "Atuendo de cuero reforzado",
+  "nombre_original": "Reinforced Leather Attire",
+  "rareza": "basico",
+  "coste": 150,
+  "def": {
+   "dado": "DES",
+   "bonus": 1
+  },
+  "mdef": {
+   "dado": "PER",
+   "bonus": 1
+  },
+  "init": 0,
+  "marcial": false,
+  "cualidad": ""
+ },
+ {
   "id": "habito-del-sabio",
   "nombre": "Hábito del sabio",
   "nombre_original": "Sage Robe",

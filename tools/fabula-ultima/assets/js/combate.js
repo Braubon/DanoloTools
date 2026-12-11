@@ -493,7 +493,7 @@ function detallePj(e) {
   return `${cabecera(e, sub)}
     <div class="bloque">
       ${barraRec('PV', 'pv', x.pv, c.pv_max)}${barraRec('PM', 'pm', x.pm, c.pm_max)}${barraRec('PI', 'pi', x.pi, c.pi_max)}
-      <div class="fila small" style="margin-top:4px"><span class="chip acento">PF ${pj.pf || 0}</span>${crisis && x.pv > 0 ? '<span class="chip err">En Crisis</span>' : `<span class="faint">Crisis ≤ ${c.crisis}</span>`}${x.pv === 0 ? '<span class="chip err">A 0 PV</span>' : ''}${esDj() ? '' : x.estados.map((s) => `<span class="chip err">${esc(N.nombreEstado(s))}</span>`).join('')}</div>
+      <div class="fila small" style="margin-top:4px"><span class="chip acento">PF ${pj.pf || 0}</span><span class="chip">${pj.zenit || 0} z</span>${crisis && x.pv > 0 ? '<span class="chip err">En Crisis</span>' : `<span class="faint">Crisis ≤ ${c.crisis}</span>`}${x.pv === 0 ? '<span class="chip err">A 0 PV</span>' : ''}${esDj() ? '' : x.estados.map((s) => `<span class="chip err">${esc(N.nombreEstado(s))}</span>`).join('')}</div>
     </div>
     ${esDj() ? bloqueEstados(x.estados) : ''}
     ${htmlSeccionContadores(e, x.contadores, puedeModificar(e))}
@@ -519,7 +519,8 @@ function detallePj(e) {
     </div>
     ${controlesMover(e)}
     ${esDj() ? `<div class="bloque"><details class="dj" data-bloque="ajustes-pj"><summary>Ajustes del DJ</summary><div class="controles">
-      <div class="fila"><label class="small muted" style="width:28px">PV</label><input type="text" id="aj-pv" placeholder="-10, +5, max" aria-label="PV"><label class="small muted" style="width:28px">PM</label><input type="text" id="aj-pm" placeholder="-10" aria-label="PM"><label class="small muted" style="width:28px">PF</label><input type="text" id="aj-pf" placeholder="+1" aria-label="PF"><button class="btn peq" data-act="ajustar">Aplicar</button></div>
+      <div class="fila"><label class="small muted" style="width:34px">PV</label><input type="text" id="aj-pv" placeholder="-10, +5, max" aria-label="PV"><label class="small muted" style="width:34px">PM</label><input type="text" id="aj-pm" placeholder="-10" aria-label="PM"></div>
+      <div class="fila"><label class="small muted" style="width:34px">PF</label><input type="text" id="aj-pf" placeholder="+1" aria-label="PF"><label class="small muted" style="width:34px">Zenit</label><input type="text" id="aj-zenit" placeholder="+100, 500" aria-label="Zenits"><button class="btn peq" data-act="ajustar">Aplicar</button></div>
     </div></details></div>` : ''}`;
 }
 
@@ -626,10 +627,10 @@ document.addEventListener('click', async (ev) => {
     case 'ajustar': {
       if (!e) return;
       const val = (id) => ($(id) ? $(id).value.trim() : '');
-      const cuerpo = { clave: e.clave, pv: val('aj-pv'), pm: val('aj-pm'), pf: val('aj-pf') };
-      if (!cuerpo.pv && !cuerpo.pm && !cuerpo.pf) return;
+      const cuerpo = { clave: e.clave, pv: val('aj-pv'), pm: val('aj-pm'), pf: val('aj-pf'), zenit: val('aj-zenit') };
+      if (!cuerpo.pv && !cuerpo.pm && !cuerpo.pf && !cuerpo.zenit) return;
       document.activeElement.blur();
-      await accion(() => post('datos/?accion=ajustar', cuerpo), 'Hecho.');
+      await accion(() => post('datos/?accion=ajustar', cuerpo), (r) => r.texto || 'Hecho.');
       return;
     }
     case 'danar': {

@@ -387,6 +387,7 @@ export const datos = envoltorio(async (req) => {
       const [tipo, id] = String(b.clave || '').split(':');
       if (q.rol !== 'dj') {
         if (tipo !== 'pj') return error('Solo el DJ puede modificar PNJ.', 403);
+        if (b.zenit !== undefined && b.zenit !== '') return error('Solo el DJ puede modificar los zenits.', 403);
         const pj = await P.obtener(id, destinoPartida);
         if (!pj || !s || !pj.discord || pj.discord.id !== s.id) {
           return error('Solo puedes modificar tus propios personajes.', 403);
@@ -630,6 +631,10 @@ async function ajustar(b, partidaId = 'principal') {
     if (b.pv !== undefined && b.pv !== '') pj.estado.pv = aplicarValor(act('pv', c.pv_max), b.pv, c.pv_max);
     if (b.pm !== undefined && b.pm !== '') pj.estado.pm = aplicarValor(act('pm', c.pm_max), b.pm, c.pm_max);
     if (b.pf !== undefined && b.pf !== '') pj.pf = aplicarValor(pj.pf || 0, b.pf, null);
+    if (b.zenit !== undefined && b.zenit !== '') {
+      pj.zenit = aplicarValor(pj.zenit || 0, b.zenit, null);
+      lineas.push(`${pj.identidad.nombre}: ${pj.zenit} z.`);
+    }
     if (Array.isArray(b.estados)) pj.estado.estados = b.estados.filter((x) => typeof x === 'string').slice(0, 6);
     if (b.fila && (E.FILAS.includes(b.fila) || b.fila === 'fuera')) await E.colocarPj(id, { fila: b.fila }, partidaId);
     pj.estado.bufos = Array.isArray(pj.estado.bufos) ? pj.estado.bufos : [];
@@ -660,7 +665,7 @@ async function ajustar(b, partidaId = 'principal') {
     }
     if (b.deltaContador) pj.estado.contadores = aplicarDeltaContador(pj.estado.contadores, b.deltaContador);
     await P.escribir(pj, undefined, partidaId);
-    return { ok: true, texto: lineas.join(' ') };
+    return { ok: true, texto: lineas.join(' '), zenit: pj.zenit };
   }
   throw new Error('Clave no válida.');
 }

@@ -7,7 +7,7 @@
 import { cargarRaw, construirDb } from './db.js';
 import * as R from './rules.js';
 import { esc, initTema, leerArchivo, toast, normTxt, reducirImagen } from './ui.js';
-import { resumenClases, abrirDialogoReemplazo } from './ficha.js';
+import { resumenClases, abrirDialogoReemplazo, abrirDialogoZenit } from './ficha.js';
 import * as N from './pnj.js';
 
 const A = '/api/';
@@ -207,12 +207,13 @@ function filaPj(pj) {
   if (asignado && !opciones.some((m) => m.id === pj.discord.id)) opciones.unshift({ id: pj.discord.id, nombre: pj.discord.nombre || pj.discord.id });
   return `<div class="item pj-fila">
     <div class="fila" style="flex-wrap:nowrap"><img src="${esc(urlImg(`pj:${pj.id}`))}" alt="" width="40" height="40" class="miniatura"><div><a class="titulo" href="../ficha/index.html?partida=${encodeURIComponent(partidaActual)}#${encodeURIComponent(pj.id)}" style="color:var(--text)">${esc(i.nombre || 'Sin nombre')}</a>
-      <div class="sub">Nivel ${pj.nivel || 1}${clases ? ' · ' + esc(clases) : ''}${i.identidad ? ' · ' + esc(i.identidad) : ''}</div></div></div>
+      <div class="sub">Nivel ${pj.nivel || 1}${clases ? ' · ' + esc(clases) : ''} · ${pj.zenit || 0} z${i.identidad ? ' · ' + esc(i.identidad) : ''}</div></div></div>
     <select data-act="asignar" data-id="${esc(pj.id)}" aria-label="Jugador de ${esc(i.nombre || 'personaje')}">
       <option value="">Sin jugador</option>
       ${opciones.map((m) => `<option value="${esc(m.id)}" ${asignado === m.id ? 'selected' : ''}>${esc(m.nombre)}</option>`).join('')}
     </select>
     <div class="botones">
+      <button class="btn peq" data-act="zenit" data-id="${esc(pj.id)}" title="Cambiar zenits manualmente">Zenits</button>
       <a class="btn peq" href="../generador/index.html?nube=${encodeURIComponent(pj.id)}&partida=${encodeURIComponent(partidaActual)}">Editar</a>
       <button class="btn peq" data-act="reemplazar" data-id="${esc(pj.id)}">Reemplazar</button>
       <button class="btn peq fantasma" data-act="imagen" data-clave="pj:${esc(pj.id)}">Imagen</button>
@@ -500,6 +501,16 @@ document.addEventListener('click', async (e) => {
       location.reload();
       return;
     case 'importar': document.getElementById('importar').click(); return;
+    case 'zenit': {
+      const pj = personajes.find((p) => p.id === ds.id);
+      if (!pj) return;
+      abrirDialogoZenit(document.getElementById('dialogo'), pj, async (valor) => {
+        const res = await post('datos/?accion=ajustar', { clave: `pj:${pj.id}`, zenit: valor });
+        toast(res.texto || 'Zenits actualizados.');
+        await recargar();
+      });
+      return;
+    }
     case 'reemplazar': reemplazarId = ds.id; document.getElementById('reemplazar').click(); return;
     case 'importar-pnj': document.getElementById('importar-pnj').click(); return;
     case 'eliminar-pnj': {
