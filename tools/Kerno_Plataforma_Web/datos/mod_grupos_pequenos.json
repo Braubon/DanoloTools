@@ -1,0 +1,34 @@
+{
+  "module_id": "mod_grupos_pequenos",
+  "priority": 4,
+  "type": "rules_modification",
+  "threat_scaling": {
+    "solo_no_companion": 0.35,
+    "duo_no_companion": 0.60,
+    "duo_plus_1_companion": 0.75,
+    "solo_plus_2_companions": 0.75
+  },
+  "heroic_endurance": {
+    "hp_mult": 1.35,
+    "bonus_reactions": 1,
+    "second_wind_hp_pct": 0.25,
+    "second_wind_effort": 2
+  },
+  "stat_formulas": {
+    "def_base": "14 + rank_bonus + 2 + tier + def_offset",
+    "firm_base": "14 + rank_bonus + 2 + tier",
+    "res_base": "14 + rank_bonus + 1 + tier",
+    "atk_bonus": "rank_bonus + 2 + floor(level / 4)",
+    "dmg_flat": "tier + 2",
+    "init_bonus": "tier + 1",
+    "reactions": 1,
+    "block_scaling": "block_base + tier",
+    "interpose_scope": "same-zone or adjacent ally (PC or Companion)"
+  },
+  "compact_companions": [
+    {"id": "cc_guard", "name": "Compact Guard", "role": "Tank", "hp_base": 32, "hp_per_lvl": 7, "def_offset": 2, "dr_base": 2, "dr_per_tier": 1, "block_base": 3, "dmg_die": 8, "signature": "Interpose (Reaction): take hit for adjacent/same-zone PC."},
+    {"id": "cc_striker", "name": "Compact Striker", "role": "DPS", "hp_base": 24, "hp_per_lvl": 5, "def_offset": 1, "dr_base": 1, "dr_per_tier": 0, "block_base": 0, "dmg_die": 8, "signature": "Flank Blow: +1d6 dmg vs Exposed/Engaged foe."},
+    {"id": "cc_healer", "name": "Compact Healer", "role": "Support", "hp_base": 26, "hp_per_lvl": 5, "def_offset": 0, "dr_base": 1, "dr_per_tier": 0, "block_base": 2, "dmg_die": 6, "signature": "Quick Mend (1A, 2/enc): heal ally 2d8 + Tier*3 HP."},
+    {"id": "cc_mystic", "name": "Compact Mystic", "role": "Controller", "hp_base": 22, "hp_per_lvl": 5, "def_offset": 0, "dr_base": 0, "dr_per_tier": 0, "block_base": 0, "dmg_die": 6, "signature": "Hex Glare (1A, 2/enc): vs Resolve, inflict Exposed + Shaken."}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "module_id": "mod_invocaciones_mascotas",
+  "priority": 3,
+  "type": "rules_expansion",
+  "action_sharing": {"pc_command_cost": 1, "companion_actions_granted": 2, "max_active_per_pc": 1},
+  "bond_feat_cost_pool_a": 3,
+  "stat_formulas": {
+    "def_base": "owner_def + def_mod",
+    "firm_base": "owner_firm + firm_mod",
+    "res_base": "owner_res + res_mod",
+    "atk_bonus": "owner_rank + 2 + floor(level / 4)",
+    "dmg_flat": "tier + 1",
+    "reactions": 0,
+    "size": "Medium"
+  },
+  "templates": [
+    {"id": "cmp_beast", "name": "Beast Companion", "role": "Skirmisher", "hp_base": 18, "hp_per_lvl": 4, "def_mod": 0, "firm_mod": 1, "res_mod": -2, "dr_tier_mult": 0.5, "dmg_die": 6, "trait": "Pack Trip: free Trip maneuver on Crit."},
+    {"id": "cmp_construct", "name": "Arcane Construct", "role": "Blocker", "hp_base": 24, "hp_per_lvl": 5, "def_mod": 1, "firm_mod": 2, "res_mod": 0, "dr_tier_mult": 1.0, "dmg_die": 6, "trait": "Guard Ward: grants owner half-cover in same zone."},
+    {"id": "cmp_spirit", "name": "Primal Spirit", "role": "Controller", "hp_base": 15, "hp_per_lvl": 3, "def_mod": 0, "firm_mod": -1, "res_mod": 2, "dr_tier_mult": 0.0, "dmg_die": 6, "trait": "Rooting Step: zone it enters becomes Difficult Terrain for 1 round."},
+    {"id": "cmp_thrall", "name": "Shadow Thrall", "role": "Harasser", "hp_base": 14, "hp_per_lvl": 3, "def_mod": 1, "firm_mod": -2, "res_mod": 1, "dr_tier_mult": 0.0, "dmg_die": 4, "trait": "Dread Poke: targets Resolve (ignores DR); inflicts Exposed on hit."}
+  ]
+}

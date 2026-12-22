@@ -1,0 +1,23 @@
+{
+  "module_id": "mod_heridas_graves",
+  "priority": 1,
+  "type": "rules_modification",
+  "trigger_crit_hp_pct": 0.20,
+  "max_new_wounds_per_encounter": 1,
+  "retry_per_long_rest": true,
+  "requires_supply_kit_to_stabilize": false,
+  "wounds": [
+    {"roll": 1, "id": "wnd_bruised_ribs", "name": "Bruised Ribs", "severity": "Minor", "penalty": "Disadvantage 1 on Endurance/Athletics checks.", "med_dc_mod": 0, "recovery_days": 2},
+    {"roll": 2, "id": "wnd_sprained_wrist", "name": "Sprained Wrist", "severity": "Minor", "penalty": "Disadvantage 1 on attacks with main hand.", "med_dc_mod": 0, "recovery_days": 2},
+    {"roll": 3, "id": "wnd_bell_rung", "name": "Rung Bell", "severity": "Minor", "penalty": "Disadvantage 1 on Initiative and Perception.", "med_dc_mod": 0, "recovery_days": 2},
+    {"roll": 4, "id": "wnd_deep_cut", "name": "Deep Gash", "severity": "Minor", "penalty": "Lose 2 HP whenever taking an Athletics/Push action.", "med_dc_mod": 0, "recovery_days": 3},
+    {"roll": 5, "id": "wnd_cracked_rib", "name": "Cracked Ribs", "severity": "Moderate", "penalty": "Disadvantage 2 on VIG checks; max Effort -2.", "med_dc_mod": 2, "recovery_days": 5},
+    {"roll": 6, "id": "wnd_hamstring_tear", "name": "Torn Hamstring", "severity": "Moderate", "penalty": "First zone move each combat costs 2 Actions.", "med_dc_mod": 2, "recovery_days": 5},
+    {"roll": 7, "id": "wnd_concussion", "name": "Concussion", "severity": "Moderate", "penalty": "Disadvantage 2 on INT/PRE checks and Resolve.", "med_dc_mod": 2, "recovery_days": 5},
+    {"roll": 8, "id": "wnd_fractured_arm", "name": "Fractured Forearm", "severity": "Moderate", "penalty": "Disadvantage 2 on STR/Shield Block checks; cannot wield 2H weapons.", "med_dc_mod": 2, "recovery_days": 7},
+    {"roll": 9, "id": "wnd_shattered_knee", "name": "Shattered Knee", "severity": "Severe", "penalty": "Cannot sprint/Disengage free; -2 Firmness & Disadvantage 2 Acrobatics.", "med_dc_mod": 4, "recovery_days": 14},
+    {"roll": 10, "id": "wnd_collapsed_lung", "name": "Punctured Lung", "severity": "Severe", "penalty": "Start every combat with 1 Exhaustion level (non-removable until healed).", "med_dc_mod": 4, "recovery_days": 14},
+    {"roll": 11, "id": "wnd_scarred_mind", "name": "Traumatic Shock", "severity": "Severe", "penalty": "Disadvantage 3 on Resolve & fear checks; cannot aid allies while shaken.", "med_dc_mod": 4, "recovery_days": 10},
+    {"roll": 12, "id": "wnd_mangled_limb", "name": "Mangled Limb / Eye", "severity": "Critical", "penalty": "Permanent Disadvantage 3 on tied tasks until temple restoration or TL 2+ prosthetic.", "med_dc_mod": 6, "recovery_days": 30}
+  ]
+}

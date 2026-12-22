@@ -1,0 +1,868 @@
+{
+  "builder_tables": {
+    "base_effects": {
+      "cantrip_dmg": {
+        "cost": 1,
+        "desc": "1d6 (T1-T2) / 2d6 (T3-T5) + floor(PRE/2) + Power_Rank"
+      },
+      "light_dmg": {
+        "cost": 2,
+        "desc": "2d6 + PRE damage"
+      },
+      "med_dmg": {
+        "cost": 3,
+        "desc": "3d6 + PRE damage"
+      },
+      "heavy_dmg": {
+        "cost": 5,
+        "desc": "5d6 + PRE + (Tier-1) damage"
+      },
+      "apex_dmg": {
+        "cost": 6,
+        "desc": "7d6 + PRE + (Tier-1) damage (Tier 3+)"
+      },
+      "cataclysm_dmg": {
+        "cost": 8,
+        "desc": "10d6 + PRE + (Tier-1) damage (Tier 4–5)"
+      },
+      "heal_light": {
+        "cost": 2,
+        "desc": "1d8 + PRE HP"
+      },
+      "heal_med": {
+        "cost": 4,
+        "desc": "2d8 + PRE + Power_Rank HP"
+      },
+      "heal_heavy": {
+        "cost": 6,
+        "desc": "4d8 + PRE + Power_Rank HP (Tier 3+)"
+      },
+      "heal_apex": {
+        "cost": 8,
+        "desc": "6d8 + PRE + Power_Rank HP (Tier 4–5)"
+      },
+      "condition_minor": {
+        "cost": 2,
+        "desc": "Apply minor condition (Slow, Shaken, Exposed) 1 round"
+      },
+      "condition_major": {
+        "cost": 4,
+        "desc": "Apply major condition (Stun, Root, Blind) 1 round"
+      },
+      "forced_move": {
+        "cost": 2,
+        "desc": "Push/Pull 1 zone"
+      },
+      "ward_buff": {
+        "cost": 2,
+        "desc": "+1d4 Defense or +2 DR until next turn"
+      },
+      "zone_alter": {
+        "cost": 3,
+        "desc": "Create difficult terrain or cover/barrier in 1 zone"
+      },
+      "utility_shift": {
+        "cost": 2,
+        "desc": "Short-range blink/step 1–2 zones ignoring Engaged"
+      }
+    },
+    "range_mod": {
+      "0": 0,
+      "1": 1,
+      "2": 1,
+      "3": 2,
+      "4": 3
+    },
+    "area_mod": {
+      "single": 0,
+      "two_targets": 1,
+      "zone": 2,
+      "two_zones": 3
+    },
+    "duration_mod": {
+      "instant": 0,
+      "one_round": 0,
+      "sustained": 1,
+      "scene": 2
+    },
+    "target_mod": {
+      "Defense": 0,
+      "Firmness": 0,
+      "Resolve": 0,
+      "Self/Ally": 0,
+      "Weapon": 0
+    },
+    "limitations": {
+      "two_actions": 1,
+      "three_actions": 2,
+      "self_hp_cost": 1,
+      "requires_cover_or_prep": 1,
+      "melee_only": 1,
+      "concentration": 1,
+      "consumable_component": 1
+    }
+  },
+  "prebuilt_powers": [
+    {
+      "id": "pwr_cleaving_strike",
+      "name": "Cleaving Strike",
+      "archetype": "warrior",
+      "delivery": "weapon",
+      "target": "Defense",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 0,
+        "area_mod": 1,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Weapon Strike hits primary target for full (100%) damage and 1 other enemy in the same zone for 50% damage."
+    },
+    {
+      "id": "pwr_shield_rush",
+      "name": "Shield Rush",
+      "archetype": "warrior",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Move 1 zone and Push target 1 zone (collision damage if solid border)."
+    },
+    {
+      "id": "pwr_iron_guard",
+      "name": "Iron Guard",
+      "archetype": "warrior",
+      "delivery": "self",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip stance: attackers suffer Disadvantage 2 against you, or gain +2 DR until start of next turn."
+    },
+    {
+      "id": "pwr_sacred_smite",
+      "name": "Sacred Smite",
+      "archetype": "paladin",
+      "delivery": "weapon",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Weapon Strike deals +(1 + ceil(Tier/2))d6 radiant damage (2d6 T1-2, 3d6 T3-4, 4d6 T5; +1d6 radiant vs undead/fiends)."
+    },
+    {
+      "id": "pwr_aegis_ward",
+      "name": "Aegis Ward",
+      "archetype": "paladin",
+      "delivery": "self",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 1,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Grant yourself and 1 ally in zone +2 DR and Advantage 2 on next defense/resist roll (or attackers suffer Disadvantage 2)."
+    },
+    {
+      "id": "pwr_lay_hands",
+      "name": "Lay Hands",
+      "archetype": "paladin",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Restore 1d8 + PRE HP to self or ally in same zone."
+    },
+    {
+      "id": "pwr_feint_thrust",
+      "name": "Feint Thrust",
+      "archetype": "rogue",
+      "delivery": "weapon",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Strike leaving target Exposed (triggers Opportune Strike on hit)."
+    },
+    {
+      "id": "pwr_smoke_step",
+      "name": "Smoke Step",
+      "archetype": "rogue",
+      "delivery": "self",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Shift 1 zone ignoring Engaged Reaction and gain concealment until next turn."
+    },
+    {
+      "id": "pwr_hamstring",
+      "name": "Hamstring",
+      "archetype": "rogue",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Strike slows target (must spend 2 actions to change zones) for 1 round."
+    },
+    {
+      "id": "pwr_pinning_shot",
+      "name": "Pinning Shot",
+      "archetype": "ranger",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Ranged Strike up to 2 zones roots target in place for 1 round."
+    },
+    {
+      "id": "pwr_volley",
+      "name": "Piercing Volley",
+      "archetype": "ranger",
+      "delivery": "weapon",
+      "target": "Defense",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Shower a zone up to 2 zones away with weapon strikes (no MAP inside volley)."
+    },
+    {
+      "id": "pwr_snare_step",
+      "name": "Snare Trap",
+      "archetype": "ranger",
+      "delivery": "standard",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 1,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Rig a zone trap that Slows the first enemy entering it."
+    },
+    {
+      "id": "pwr_reckless_heave",
+      "name": "Reckless Heave",
+      "archetype": "barbarian",
+      "delivery": "weapon",
+      "target": "Defense",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 5,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Melee attack doubling Blood Fury bonus (+4/+6/+8/+10/+12 total by Tier), leaving you Exposed until your next turn.",
+      "prerequisites": "Blood Fury"
+    },
+    {
+      "id": "pwr_seismic_stomp",
+      "name": "Seismic Stomp",
+      "archetype": "barbarian",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "All enemies in your zone risk Trip (prone) and take 1d6+STR dmg."
+    },
+    {
+      "id": "pwr_roar",
+      "name": "Primal Roar",
+      "archetype": "barbarian",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 1,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Intimidate up to 2 enemies in zone: Shaken (Disadvantage 2) for 1 round."
+    },
+    {
+      "id": "pwr_stunning_palm",
+      "name": "Stunning Palm",
+      "archetype": "monk",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 4,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Unarmed melee-only strike inflicts Stunned (-1 Action & no Reactions) for 1 round (max once per target every 2 rounds)."
+    },
+    {
+      "id": "pwr_sweep_kick",
+      "name": "Sweep Kick",
+      "archetype": "monk",
+      "delivery": "weapon",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Unarmed strike trips target and lets you shift 1 zone via Combat Flow."
+    },
+    {
+      "id": "pwr_whirl_step",
+      "name": "Whirl Step",
+      "archetype": "monk",
+      "delivery": "self",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: Shift 1 zone ignoring Engaged Reaction."
+    },
+    {
+      "id": "pwr_spark_bolt",
+      "name": "Spark Bolt",
+      "archetype": "wizard",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 1,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: 2-zone arcane bolt dealing 1d6 (T1-2) / 2d6 (T3-5) + floor(PRE/2) + Power_Rank damage."
+    },
+    {
+      "id": "pwr_fire_arc",
+      "name": "Fire Arc",
+      "archetype": "wizard",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Burn all enemies in a zone up to 2 zones away for 3d6 + PRE fire damage."
+    },
+    {
+      "id": "pwr_frost_shackle",
+      "name": "Frost Shackle",
+      "archetype": "wizard",
+      "delivery": "standard",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Deals 1d6+PRE cold damage and Slows target 1 round."
+    },
+    {
+      "id": "pwr_arcane_nova",
+      "name": "Arcane Nova",
+      "archetype": "wizard",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 5,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 7,
+      "effort_cost": 6,
+      "effect": "Tier 2+ 1-zone explosion: 5d6 + PRE force damage and Push 1 zone."
+    },
+    {
+      "id": "pwr_blink_veil",
+      "name": "Blink Veil",
+      "archetype": "wizard",
+      "delivery": "self",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 2,
+      "effort_cost": 1,
+      "effect": "Teleport 1 zone ignoring walls of passage (requires LoS)."
+    },
+    {
+      "id": "pwr_radiant_mote",
+      "name": "Radiant Mote",
+      "archetype": "cleric",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 1,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: 1d6 (T1-2) / 2d6 (T3-5) + floor(PRE/2) + Power_Rank radiant damage up to 2 zones."
+    },
+    {
+      "id": "pwr_healing_wave",
+      "name": "Healing Wave",
+      "archetype": "cleric",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 4,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Restore 2d8 + PRE HP to an ally up to 2 zones away (+1 ally via Channel Grace)."
+    },
+    {
+      "id": "pwr_sanctuary_ward",
+      "name": "Sanctuary Ward",
+      "archetype": "cleric",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 0,
+        "area_mod": 1,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Grant 2 allies in zone warded protection (attackers suffer Disadvantage 2 vs Defense and Resolve) for 1 round."
+    },
+    {
+      "id": "pwr_sun_lance",
+      "name": "Sun Lance",
+      "archetype": "cleric",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 5,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 5,
+      "effort_cost": 4,
+      "effect": "Sear one foe up to 2 zones away for 4d6 + PRE + Power_Rank radiant damage (Exposed on hit)."
+    },
+    {
+      "id": "pwr_guiding_radiance",
+      "name": "Guiding Radiance",
+      "archetype": "cleric",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "3d6 + PRE + Power_Rank radiant beam vs Resolve; next ally attack vs target gains Advantage 2."
+    },
+    {
+      "id": "pwr_dissonant_hum",
+      "name": "Dissonant Hum",
+      "archetype": "bard",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 1,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: 1d6 (T1-2) / 2d6 (T3-5) + floor(PRE/2) + Power_Rank sonic damage; Shaken (Disadvantage 2) on target's next attack."
+    },
+    {
+      "id": "pwr_rallying_verse",
+      "name": "Rallying Verse",
+      "archetype": "bard",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Heal all allies in 1 zone for 1d8 + PRE HP and clear Shaken."
+    },
+    {
+      "id": "pwr_siren_pull",
+      "name": "Siren Pull",
+      "archetype": "bard",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Pull enemy 1 zone toward a hazard or ally."
+    },
+    {
+      "id": "pwr_battle_hymn",
+      "name": "Battle Hymn",
+      "archetype": "bard",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Grant allies in zone Advantage 2 on attacks until next turn."
+    },
+    {
+      "id": "pwr_eldritch_dart",
+      "name": "Eldritch Dart",
+      "archetype": "warlock",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 1,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: 1d8 (T1-2) / 2d8 (T3-5) + floor(PRE/2) + Power_Rank force damage up to 2 zones."
+    },
+    {
+      "id": "pwr_hex_bolt",
+      "name": "Hex Bolt",
+      "archetype": "warlock",
+      "delivery": "standard",
+      "target": "Resolve",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "3d6 + PRE dark damage and apply Exposed for 1 round."
+    },
+    {
+      "id": "pwr_void_grasp",
+      "name": "Void Grasp",
+      "archetype": "warlock",
+      "delivery": "standard",
+      "target": "Firmness",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Pull target 1 zone and deal 1d6+PRE shadow damage."
+    },
+    {
+      "id": "pwr_hellfire_lance",
+      "name": "Hellfire Lance",
+      "archetype": "warlock",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 5,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "5d6 + PRE fire/shadow beam; self-damage triggers Dark Pact discount."
+    },
+    {
+      "id": "pwr_thorn_lash",
+      "name": "Thorn Lash",
+      "archetype": "druid",
+      "delivery": "standard",
+      "target": "Defense",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 1,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 1
+      },
+      "rv": 1,
+      "effort_cost": 0,
+      "effect": "Cantrip: 1d6 (T1-2) / 2d6 (T3-5) + floor(PRE/2) + Power_Rank piercing damage; minor snag."
+    },
+    {
+      "id": "pwr_entangle_zone",
+      "name": "Entangle Zone",
+      "archetype": "druid",
+      "delivery": "standard",
+      "target": "Firmness",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 2,
+        "duration_mod": 1,
+        "target_mod": 0,
+        "limitations": 3
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Turn 1 zone into Difficult Terrain (vines) for 3 rounds; foes test Firmness or Slowed."
+    },
+    {
+      "id": "pwr_stone_wall",
+      "name": "Stone Wall",
+      "archetype": "druid",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 2,
+      "recipe": {
+        "base_effect": 3,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 2,
+        "target_mod": 0,
+        "limitations": 2
+      },
+      "rv": 4,
+      "effort_cost": 3,
+      "effect": "Raise a temporary Cover/Translucent border between two zones for 1 scene."
+    },
+    {
+      "id": "pwr_verdant_mend",
+      "name": "Verdant Mend",
+      "archetype": "druid",
+      "delivery": "standard",
+      "target": "Self/Ally",
+      "actions": 1,
+      "recipe": {
+        "base_effect": 2,
+        "range_mod": 1,
+        "area_mod": 0,
+        "duration_mod": 0,
+        "target_mod": 0,
+        "limitations": 0
+      },
+      "rv": 3,
+      "effort_cost": 2,
+      "effect": "Restore 1d8 + PRE HP to ally within 2 zones."
+    }
+  ]
+}

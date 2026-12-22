@@ -1,0 +1,15 @@
+{
+  "archetypes": [
+    {"id": "warrior", "name_en": "Warrior", "name_es": "Guerrero", "role": "Balanced Frontline", "primary_attrs": ["STR", "VIG"], "is_caster": false, "starter_powers": ["pwr_cleaving_strike", "pwr_shield_rush", "pwr_iron_guard"]},
+    {"id": "paladin", "name_en": "Paladin", "name_es": "Paladín", "role": "Protective Tank", "primary_attrs": ["STR", "VIG", "PRE"], "is_caster": false, "starter_powers": ["pwr_sacred_smite", "pwr_aegis_ward", "pwr_lay_hands"]},
+    {"id": "rogue", "name_en": "Rogue", "name_es": "Pícaro", "role": "Precision Striker", "primary_attrs": ["DEX", "INT"], "is_caster": false, "starter_powers": ["pwr_feint_thrust", "pwr_smoke_step", "pwr_hamstring"]},
+    {"id": "ranger", "name_en": "Ranger", "name_es": "Explorador", "role": "Ranged Skirmisher", "primary_attrs": ["DEX", "VIG"], "is_caster": false, "starter_powers": ["pwr_pinning_shot", "pwr_volley", "pwr_snare_step"]},
+    {"id": "barbarian", "name_en": "Barbarian", "name_es": "Bárbaro", "role": "Bruiser / Glass-Tank", "primary_attrs": ["STR", "VIG"], "is_caster": false, "starter_powers": ["pwr_reckless_heave", "pwr_seismic_stomp", "pwr_roar"]},
+    {"id": "monk", "name_en": "Monk", "name_es": "Monje", "role": "Mobile Controller", "primary_attrs": ["DEX", "VIG"], "is_caster": false, "starter_powers": ["pwr_stunning_palm", "pwr_sweep_kick", "pwr_whirl_step"]},
+    {"id": "wizard", "name_en": "Wizard", "name_es": "Mago", "role": "Glass Cannon / Controller", "primary_attrs": ["INT", "PRE"], "is_caster": true, "starter_powers": ["pwr_spark_bolt", "pwr_fire_arc", "pwr_frost_shackle", "pwr_blink_veil"]},
+    {"id": "cleric", "name_en": "Cleric", "name_es": "Clérigo", "role": "Healer / Support", "primary_attrs": ["PRE", "INT"], "is_caster": true, "starter_powers": ["pwr_radiant_mote", "pwr_healing_wave", "pwr_sanctuary_ward"]},
+    {"id": "bard", "name_en": "Bard", "name_es": "Bardo", "role": "Tactical Support", "primary_attrs": ["PRE", "INT"], "is_caster": true, "starter_powers": ["pwr_dissonant_hum", "pwr_rallying_verse", "pwr_siren_pull", "pwr_battle_hymn"]},
+    {"id": "warlock", "name_en": "Warlock", "name_es": "Brujo", "role": "Risk-Reward Caster", "primary_attrs": ["PRE", "INT"], "is_caster": true, "starter_powers": ["pwr_eldritch_dart", "pwr_hex_bolt", "pwr_void_grasp", "pwr_hellfire_lance"]},
+    {"id": "druid", "name_en": "Druid", "name_es": "Druida", "role": "Zone Controller", "primary_attrs": ["INT", "PRE", "VIG"], "is_caster": true, "starter_powers": ["pwr_thorn_lash", "pwr_entangle_zone", "pwr_stone_wall", "pwr_verdant_mend"]}
+  ]
+}

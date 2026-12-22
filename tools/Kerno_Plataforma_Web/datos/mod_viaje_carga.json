@@ -1,0 +1,35 @@
+{
+  "module_id": "mod_viaje_carga",
+  "priority": 2,
+  "type": "rules_modification",
+  "max_bulk_base": 8,
+  "encumbered_buffer": 4,
+  "item_bulk": {
+    "light_armor": 1,
+    "medium_armor": 2,
+    "heavy_armor": 3,
+    "buckler": 1,
+    "heater_shield": 1,
+    "tower_shield": 2,
+    "weapon_light": 1,
+    "weapon_1h": 1,
+    "weapon_2h": 2,
+    "bow_crossbow": 2,
+    "adventurer_pack": 2,
+    "healing_supply_kit": 1,
+    "tools_artisan_thief": 1,
+    "ration_and_water_day": 0.5,
+    "potion_or_tonic": 0.1
+  },
+  "weather_dcs": {
+    "mild": 14,
+    "storm": 17,
+    "extreme_heat_cold": 20,
+    "supernatural_tempest": 23
+  },
+  "journey_clocks": {
+    "short_trip": {"progress": 4, "threat": 4},
+    "standard_trip": {"progress": 6, "threat": 4},
+    "expedition": {"progress": 8, "threat": 6}
+  }
+}

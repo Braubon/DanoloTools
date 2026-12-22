@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kerno — Personajes</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-topbar">
+    <div class="topbar-row">
+      <div class="char-basics">
+        <a href="index.html" class="pill" title="Inicio">KERNO</a>
+        <input type="text" id="char-name" placeholder="Nombre" value="Nuevo Personaje">
+        <label class="pill">Nv <input type="number" id="char-level" min="1" max="20" value="1" style="border:none;background:transparent;padding:0;width:40px;font-weight:700;text-align:center;"></label>
+        <select id="char-archetype" aria-label="Arquetipo"></select>
+        <select id="char-origin" aria-label="Origen"></select>
+      </div>
+      <div class="stat-strip">
+        <span class="pill" id="badge-tier">E<strong>1</strong></span>
+        <span class="pill" id="badge-hp">PV <strong>0</strong></span>
+        <span class="pill" id="badge-effort">Esf <strong>0</strong></span>
+        <span class="pill" id="badge-pool-a">A <strong>0/0</strong></span>
+        <span class="pill" id="badge-pool-b">B <strong>0/0</strong></span>
+        <span class="pill" id="badge-bc">Bc <strong>0/0</strong></span>
+        <div class="menu-wrap">
+          <button id="menu-toggle" type="button" aria-label="Opciones">Opciones ▾</button>
+          <div id="menu-dropdown" class="dropdown">
+            <button id="btn-load" type="button">Cargar personaje (.json)</button>
+            <button id="btn-export" type="button">Exportar personaje (.json)</button>
+            <button id="btn-reset" type="button" class="danger">Reiniciar</button>
+            <a href="index.html">Volver al inicio</a>
+          </div>
+          <input type="file" id="file-load" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+    </div>
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="tab-attrs" role="tab">Atributos y Competencias</button>
+      <button class="tab-btn" data-tab="tab-feats" role="tab">Dotes</button>
+      <button class="tab-btn" data-tab="tab-gear" role="tab">Equipo</button>
+      <button class="tab-btn" data-tab="tab-powers" role="tab">Conjuros / Poderes</button>
+      <button class="tab-btn" data-tab="tab-summary" role="tab">Resumen</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <div id="load-error" class="error-banner hidden"></div>
+
+    <!-- Atributos y Competencias -->
+    <section id="tab-attrs" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Atributos</span>
+            <span id="attr-budget" class="pill">0 / 8</span>
+          </h2>
+          <div id="attr-list" class="attr-list"></div>
+          <div id="upgrade-box" style="margin-top:12px;"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">
+            <span>Origen</span>
+            <span id="origin-cost" class="pill">0A · 0B</span>
+          </h2>
+          <div id="origin-list" class="item-list"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Competencias</span>
+            <span id="skill-cap" class="pill">Tope R1</span>
+          </h2>
+          <div id="skills-grid" class="skills-grid"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <h2 class="card-title"><span>Utilidades (Pool B)</span></h2>
+            <div id="pool-b-list" class="item-list"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">
+              <span>Defectos</span>
+              <span id="flaw-cap" class="pill">+0 / +4 B</span>
+            </h2>
+            <div id="flaws-list" class="item-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dotes -->
+    <section id="tab-feats" class="tab-panel">
+      <div class="toolbar">
+        <input type="search" id="feat-search" placeholder="Buscar dote...">
+        <button type="button" class="filter-btn active" data-feat-filter="all">Todas</button>
+        <button type="button" class="filter-btn" data-feat-filter="affine">Afines</button>
+        <button type="button" class="filter-btn" data-feat-filter="eligible">Solo elegibles</button>
+        <button type="button" class="filter-btn" data-feat-filter="selected">Elegidas</button>
+        <span class="pill warn" id="feat-overcost-legend">+1 Sobrecoste</span>
+      </div>
+      <div id="feat-list" class="item-list"></div>
+    </section>
+
+    <!-- Equipo -->
+    <section id="tab-gear" class="tab-panel">
+      <div class="toolbar">
+        <input type="search" id="gear-search" placeholder="Buscar equipo...">
+        <button type="button" class="gear-cat-btn active" data-gear-cat="weapons">Armas</button>
+        <button type="button" class="gear-cat-btn" data-gear-cat="armors">Armaduras</button>
+        <button type="button" class="gear-cat-btn" data-gear-cat="shields">Escudos</button>
+        <button type="button" class="gear-cat-btn" data-gear-cat="consumables">Consumibles</button>
+        <button type="button" class="gear-cat-btn" data-gear-cat="magic_items">Mágicos</button>
+        <span class="pill" id="attune-pill">Sint. 0/3</span>
+      </div>
+      <div id="gear-list" class="item-list"></div>
+    </section>
+
+    <!-- Conjuros / Poderes -->
+    <section id="tab-powers" class="tab-panel">
+      <div class="toolbar">
+        <input type="search" id="power-search" placeholder="Buscar poder...">
+        <button type="button" class="power-filter-btn active" data-power-filter="all">Todos</button>
+        <button type="button" class="power-filter-btn" data-power-filter="archetype">Arquetipo</button>
+        <button type="button" class="power-filter-btn" data-power-filter="selected">Conocidos</button>
+        <span class="pill" id="rv-cap-pill">RV máx 4</span>
+      </div>
+      <div id="power-list" class="item-list"></div>
+    </section>
+
+    <!-- Resumen -->
+    <section id="tab-summary" class="tab-panel">
+      <div id="summary-content"></div>
+    </section>
+  </main>
+
+  <script src="personajes.js"></script>
+</body>
+</html>

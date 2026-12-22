@@ -1,0 +1,1086 @@
+{
+  "pool_a_feats": [
+    {
+      "id": "feat_sig_warrior_stances",
+      "name": "Combat Stances",
+      "archetypes": [
+        "warrior",
+        "monk",
+        "paladin",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Free toggle at start of turn: Aggressive ([Maestría] +(1 + Tier) melee dmg, min +2, -1 Def; does not stack with other [Maestría] bonuses), Guarded (+1 Def, +1 DR, +2 Firm), Control (Advantage 3 on maneuvers + free 1-zone Push on melee hit once/turn)."
+    },
+    {
+      "id": "feat_sig_paladin_oath",
+      "name": "Oath Aura",
+      "archetypes": [
+        "paladin",
+        "cleric",
+        "bard",
+        "warrior"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "You and allies in your zone gain +1 Resolve (+1 Defense while Defend or Shield Block is active).",
+      "prerequisites": "PRE >= 1"
+    },
+    {
+      "id": "feat_sig_rogue_opportune",
+      "name": "Opportune Strike",
+      "archetypes": [
+        "rogue",
+        "ranger",
+        "monk",
+        "bard"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "[Precisión] Deal +(2 × Tier) precision damage (+2/+4/+6/+8/+10) strictly on your 1st attack of the turn vs Exposed, flanked, or surprised targets.",
+      "prerequisites": "DEX >= 2 or Stealth R1"
+    },
+    {
+      "id": "feat_sig_ranger_prey",
+      "name": "Marked Prey",
+      "archetypes": [
+        "ranger",
+        "rogue",
+        "warrior",
+        "druid"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "1 action marks an enemy (no Effort): [Precisión] +(1 + Tier) damage (+2/+3/+4/+5/+6) strictly on your 1st attack of the turn vs that target, and ignore half-cover against it until it drops.",
+      "prerequisites": "DEX >= 2 or Survival R1 or Perception R1"
+    },
+    {
+      "id": "feat_sig_barbarian_fury",
+      "name": "Blood Fury",
+      "archetypes": [
+        "barbarian",
+        "warrior",
+        "warlock"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Toggleable rage (free when taking damage): [Maestría] +(1 + Tier) melee damage (min +2) and -2 Defense.",
+      "prerequisites": "VIG >= 1"
+    },
+    {
+      "id": "feat_sig_monk_flow",
+      "name": "Combat Flow",
+      "archetypes": [
+        "monk",
+        "rogue",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Unarmed strikes are Agile & Finesse (1d6 across all Tiers, no extra free flat bonus). Unarmored Ward: while unarmored, +1 Def and +floor(Tier/2) DR. Once per turn on your 1st unarmed hit, spend 1 Effort for a follow-up unarmed strike at a -5 flat penalty dealing half flat damage (rounded down; includes Attribute/Rank, flat Tier strike bonus, and [Maestría]; excludes [Precisión] and one-shot bonuses from other active actions).",
+      "prerequisites": "DEX >= 2"
+    },
+    {
+      "id": "feat_sig_wizard_formulas",
+      "name": "Prepared Formulas",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "druid",
+        "bard"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Swap up to 2 known powers during a Good Long Rest and gain +1 free Cantrip (RV <= 1).",
+      "prerequisites": "INT >= 2 or Arcana R1"
+    },
+    {
+      "id": "feat_sig_cleric_grace",
+      "name": "Channel Grace",
+      "archetypes": [
+        "cleric",
+        "paladin",
+        "druid",
+        "bard"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Healing powers restore +Tier*2 bonus HP. Once per encounter, boost any healing power to affect +1 extra ally in the same zone at no extra Effort.",
+      "prerequisites": "PRE >= 2 or Religion R1"
+    },
+    {
+      "id": "feat_sig_bard_cadence",
+      "name": "Inspiring Cadence",
+      "archetypes": [
+        "bard",
+        "paladin",
+        "cleric",
+        "warrior"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "When using Aid, grant Advantage 3 (rises to Advantage 4 at Tier 3) instead of Advantage 2.",
+      "prerequisites": "PRE >= 2 or Diplomacy R1"
+    },
+    {
+      "id": "feat_sig_warlock_pact",
+      "name": "Dark Pact",
+      "archetypes": [
+        "warlock",
+        "wizard",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Once per turn, discount a power's Effort cost by 1 (min 0) by taking Tier*2 true self-damage.",
+      "prerequisites": "PRE >= 2 or Occultism R1"
+    },
+    {
+      "id": "feat_sig_druid_terrain",
+      "name": "Living Terrain",
+      "archetypes": [
+        "druid",
+        "ranger",
+        "monk"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Ignore Difficult Terrain you create; once per encounter shift into Beast Form (temp HP = 4*Tier, 1d8 claws) for 1 scene.",
+      "prerequisites": "PRE >= 2 or Nature R1"
+    },
+    {
+      "id": "feat_init_reflexes",
+      "name": "Alert Reflexes",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+2 bonus to Initiative checks."
+    },
+    {
+      "id": "feat_firm_guard",
+      "name": "Steady Guard",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+1 bonus to Firmness."
+    },
+    {
+      "id": "feat_calm_mind",
+      "name": "Tempered Mind",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+1 bonus to Resolve."
+    },
+    {
+      "id": "feat_nimble_step",
+      "name": "Nimble Step",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Ignore the first Difficult Terrain zone penalty in each encounter."
+    },
+    {
+      "id": "feat_reserve_1",
+      "name": "Effort Reserve I",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "max_picks": 3,
+      "min_level": 1,
+      "effect": "+4 Max Effort (max 1 per Tier / 3 total).",
+      "bonus_effort": 4
+    },
+    {
+      "id": "feat_reserve_2",
+      "name": "Effort Reserve II",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid",
+        "paladin",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "max_picks": 3,
+      "min_level": 5,
+      "effect": "+6 Max Effort (max 1 per Tier / 3 total).",
+      "bonus_effort": 6,
+      "prerequisites": "Effort Reserve I"
+    },
+    {
+      "id": "feat_pack_cantrip",
+      "name": "Cantrip Pack",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": true,
+      "min_level": 1,
+      "effect": "Unlock 3 Cantrips (RV <= 1, 0 Effort).",
+      "pack": {
+        "count": 3,
+        "min_rv": 0,
+        "max_rv": 1
+      }
+    },
+    {
+      "id": "feat_pack_minor",
+      "name": "Minor Power Pack",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "min_level": 1,
+      "effect": "Unlock 4 Minor Powers (RV 2-3, 1-2 Effort).",
+      "pack": {
+        "count": 4,
+        "min_rv": 2,
+        "max_rv": 3
+      }
+    },
+    {
+      "id": "feat_pack_medium",
+      "name": "Medium Power Pack",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "min_level": 1,
+      "effect": "Unlock 2 Medium Powers (RV 4-6; Tier 1 capped at RV 4).",
+      "pack": {
+        "count": 2,
+        "min_rv": 4,
+        "max_rv": 6
+      }
+    },
+    {
+      "id": "feat_pack_potent",
+      "name": "Potent Power",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": true,
+      "min_level": 1,
+      "effect": "Unlock 1 Potent Power up to your Tier Max RV.",
+      "pack": {
+        "count": 1,
+        "min_rv": 4,
+        "max_rv": 16
+      }
+    },
+    {
+      "id": "feat_pack_minor_plus",
+      "name": "Greater Minor Pack",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "min_level": 5,
+      "effect": "Unlock 4 powers of RV 3-5.",
+      "pack": {
+        "count": 4,
+        "min_rv": 3,
+        "max_rv": 5
+      },
+      "prerequisites": "Minor Power Pack"
+    },
+    {
+      "id": "feat_pack_medium_plus",
+      "name": "Greater Medium Pack",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": true,
+      "min_level": 9,
+      "effect": "Unlock 3 powers of RV 5-8.",
+      "pack": {
+        "count": 3,
+        "min_rv": 5,
+        "max_rv": 8
+      },
+      "prerequisites": "Medium Power Pack or Greater Minor Pack"
+    },
+    {
+      "id": "feat_pack_potent_apex",
+      "name": "Apex Power",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": true,
+      "min_level": 13,
+      "effect": "Unlock 1 Apex Power up to Tier Max RV with Advantage 2 on projection.",
+      "pack": {
+        "count": 1,
+        "min_rv": 10,
+        "max_rv": 16
+      },
+      "prerequisites": "Potent Power or Greater Medium Pack"
+    },
+    {
+      "id": "feat_hybrid_training",
+      "name": "Hybrid Training",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "max_picks": 5,
+      "min_level": 1,
+      "effect": "+1 Rank in your secondary combat discipline (Weapons or Powers), capped at your current Tier."
+    },
+    {
+      "id": "feat_combat_perfection",
+      "name": "Combat Perfection",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Choose one permanent +1 bonus (non-repeatable, never alters base Attributes): +1 Weapon Attack, +1 Power Projection, or +1 Defense."
+    },
+    {
+      "id": "feat_tank_reaction",
+      "name": "Bulwark Reflex",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Gain +1 extra Reaction usable only for Shield Block, Interpose, or Protect Ally."
+    },
+    {
+      "id": "feat_shield_wall",
+      "name": "Shield Wall",
+      "archetypes": [
+        "warrior",
+        "paladin"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+2 Shield Block reduction, allows Shield Block up to 2 times per round (instead of 1), and allies in your zone gain half-cover vs ranged.",
+      "prerequisites": "Bulwark Reflex"
+    },
+    {
+      "id": "feat_toughness",
+      "name": "Iron Vitality",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": true,
+      "max_picks": 5,
+      "min_level": 1,
+      "effect": "+6 Max HP (+2 per Tier above T1; max 1 pick per Tier, 5 total) and +1 on status recovery rolls.",
+      "bonus_hp": 6
+    },
+    {
+      "id": "feat_weapon_focus",
+      "name": "Weapon Mastery",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "rogue",
+        "ranger",
+        "barbarian",
+        "monk"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "[Maestría] +max(2, 1 + Tier) damage (+2/+3/+4/+5/+6) with one weapon group and expand natural Critical range to 28-30 on 1d30.",
+      "prerequisites": "STR >= 2 or DEX >= 2"
+    },
+    {
+      "id": "feat_power_attack",
+      "name": "Heavy Cleave",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "barbarian"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Melee-only 2-action Strike deals +1 extra weapon die on hit (counts as 2 attacks for MAP).",
+      "prerequisites": "STR >= 2"
+    },
+    {
+      "id": "feat_twin_strike",
+      "name": "Flurry Strike",
+      "archetypes": [
+        "rogue",
+        "ranger",
+        "monk"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "When wielding Agile/Unarmed weapons, make two Strikes with 1 action at Disadvantage 2 each.",
+      "prerequisites": "DEX >= 2 or Combat Flow"
+    },
+    {
+      "id": "feat_sniper",
+      "name": "Deadeye",
+      "archetypes": [
+        "ranger",
+        "rogue"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Aiming grants Advantage 3 instead of Advantage 2 and ignores half-cover.",
+      "prerequisites": "DEX >= 2"
+    },
+    {
+      "id": "feat_armor_train",
+      "name": "Armored Conditioning",
+      "archetypes": [
+        "warrior",
+        "paladin"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+1 Armor DR and reduce armor Stealth/mobility Disadvantage by 1 step.",
+      "prerequisites": "STR >= 1 or Steady Guard"
+    },
+    {
+      "id": "feat_maneuver_master",
+      "name": "Tactical Grappler",
+      "archetypes": [
+        "warrior",
+        "barbarian",
+        "monk"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Advantage 2 on Push, Trip, Grapple, and Disarm checks; +2 collision damage.",
+      "prerequisites": "STR >= 2 or Athletics R1"
+    },
+    {
+      "id": "feat_counter_spell",
+      "name": "Counter-Weave",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Reaction + 2 Effort: roll INT + Power_Rank vs DC (14 + target power RV + caster Tier) to cancel an enemy power within 2 zones.",
+      "prerequisites": "INT >= 2 and (Arcana R2 or Prepared Formulas)"
+    },
+    {
+      "id": "feat_battle_leader",
+      "name": "Inspiring Command",
+      "archetypes": [
+        "paladin",
+        "cleric",
+        "bard",
+        "warrior"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Once per encounter, grant all allies in your zone Advantage 2 on their next roll (1 action).",
+      "prerequisites": "PRE >= 1"
+    },
+    {
+      "id": "feat_mobility",
+      "name": "Wind Runner",
+      "archetypes": [
+        "rogue",
+        "ranger",
+        "monk"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Move 2 zones for 1 action once per turn and ignore Difficult Terrain once/turn.",
+      "prerequisites": "Nimble Step or Acrobatics R1"
+    },
+    {
+      "id": "feat_second_reaction",
+      "name": "Battle Awareness",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "rogue",
+        "monk"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Gain +1 extra defensive Reaction (Block, Interpose, or Opportunity Strike).",
+      "prerequisites": "Bulwark Reflex or max(DEX, INT) >= 3"
+    },
+    {
+      "id": "feat_elemental_focus",
+      "name": "Focused Channel",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid",
+        "paladin"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "+2 damage or healing on non-cantrip powers (once per power cast).",
+      "prerequisites": "PRE >= 1"
+    },
+    {
+      "id": "feat_efficient_cast",
+      "name": "Effort Discipline",
+      "archetypes": [
+        "wizard",
+        "cleric",
+        "bard",
+        "warlock",
+        "druid"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Once per encounter, reduce a power's Effort cost by 2 (min 1).",
+      "prerequisites": "Effort Reserve I"
+    },
+    {
+      "id": "feat_zone_warden",
+      "name": "Sentinel Reach",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "monk"
+      ],
+      "cost": 2,
+      "tier_label": "minor",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Intercept inside your same zone: your Opportunity Strikes trigger both when an enemy enters and when an enemy leaves your zone, stopping their movement on a Success.",
+      "prerequisites": "Perception R1 or Bulwark Reflex"
+    },
+    {
+      "id": "feat_blade_tempest",
+      "name": "Blade Tempest",
+      "archetypes": [
+        "warrior",
+        "rogue",
+        "barbarian"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Once per encounter, make 1 melee Strike against every enemy in your zone (2 actions, single MAP step).",
+      "prerequisites": "Heavy Cleave or Weapon Mastery"
+    },
+    {
+      "id": "feat_unbreakable_bulwark",
+      "name": "Unbreakable Bulwark",
+      "archetypes": [
+        "warrior",
+        "paladin"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Once per encounter, halve incoming damage from one hit before Shield Block (Reaction).",
+      "prerequisites": "Shield Wall or Battle Awareness"
+    },
+    {
+      "id": "feat_shadow_vanish",
+      "name": "Shadow Vanish",
+      "archetypes": [
+        "rogue",
+        "monk"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "After dropping an enemy or landing a Crit, become Concealed until start of next turn (free).",
+      "prerequisites": "Opportune Strike and Stealth R3"
+    },
+    {
+      "id": "feat_siege_shot",
+      "name": "Siege Shot",
+      "archetypes": [
+        "ranger",
+        "rogue"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Ranged attacks ignore half-cover and reduce target DR by Tier.",
+      "prerequisites": "(Deadeye or Flowing Shot) and DEX >= 4"
+    },
+    {
+      "id": "feat_titan_grip",
+      "name": "Titan Grip",
+      "archetypes": [
+        "warrior",
+        "barbarian",
+        "paladin"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Wield Heavy 2H weapons in 1 hand if STR >= 5 (no off-hand weapon damage stacking).",
+      "prerequisites": "STR >= 5"
+    },
+    {
+      "id": "feat_master_tactician",
+      "name": "Master Tactician",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "bard"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Once per encounter, swap one ally's Slow Phase turn into the Fast Phase.",
+      "prerequisites": "Inspiring Command or INT >= 2"
+    },
+    {
+      "id": "feat_arcane_conduit",
+      "name": "Arcane Conduit",
+      "archetypes": [
+        "wizard",
+        "warlock"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Once per encounter, regain 4 Effort when landing a Critical with an arcane spell.",
+      "prerequisites": "Effort Discipline and INT >= 3"
+    },
+    {
+      "id": "feat_divine_conduit",
+      "name": "Divine Conduit",
+      "archetypes": [
+        "cleric",
+        "paladin"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "When a healing power restores HP to an ally below 50%, grant them +4 temp HP.",
+      "prerequisites": "Channel Grace and PRE >= 3"
+    },
+    {
+      "id": "feat_primal_conduit",
+      "name": "Primal Conduit",
+      "archetypes": [
+        "druid",
+        "ranger"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Enemies starting their turn inside your Difficult Terrain take Tier*2 piercing thorn damage.",
+      "prerequisites": "Living Terrain and (PRE >= 3 or Nature R3)"
+    },
+    {
+      "id": "feat_battle_momentum",
+      "name": "Battlefield Momentum",
+      "archetypes": [
+        "warrior",
+        "barbarian",
+        "rogue",
+        "ranger",
+        "monk"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "Once per turn, when reducing an enemy to 0 HP, shift 1 zone free (ignoring Engaged).",
+      "prerequisites": "Combat Stances or Blood Fury or Weapon Mastery"
+    },
+    {
+      "id": "feat_iron_resolve",
+      "name": "Iron Resolve",
+      "archetypes": [
+        "all"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 5,
+      "effect": "+2 Resolve and 1/encounter reroll a failed status recovery or fear check.",
+      "prerequisites": "Tempered Mind or PRE >= 2"
+    },
+    {
+      "id": "feat_quick_recovery",
+      "name": "Quick Recovery",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "barbarian",
+        "monk"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 9,
+      "effect": "Once per Long Rest, spend 1 action to regain 20% Max HP (no Effort, usable at 0 Effort).",
+      "prerequisites": "VIG >= 3"
+    },
+    {
+      "id": "feat_precision_finisher",
+      "name": "Precision Finisher",
+      "archetypes": [
+        "rogue",
+        "ranger"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 13,
+      "effect": "[Precisión] Against enemies below 50% HP, deal +5 precision damage once per turn on your 1st attack.",
+      "prerequisites": "Opportune Strike and DEX >= 4"
+    },
+    {
+      "id": "feat_zone_anchor",
+      "name": "Zone Anchor",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "barbarian",
+        "monk"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 13,
+      "effect": "Count as +1 size step for Zone Control and gain +2 Firmness vs forced movement.",
+      "prerequisites": "Steady Guard and VIG >= 3"
+    },
+    {
+      "id": "feat_relentless_advance",
+      "name": "Relentless Advance",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "barbarian"
+      ],
+      "cost": 5,
+      "tier_label": "major",
+      "repeatable": false,
+      "min_level": 13,
+      "effect": "Ignore the first Difficult Terrain zone each round and gain Advantage 2 on collision pushes.",
+      "prerequisites": "Tactical Grappler and STR >= 3"
+    },
+    {
+      "id": "feat_flowing_shot",
+      "name": "Flowing Shot",
+      "archetypes": [
+        "ranger",
+        "rogue",
+        "warrior"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Reduce your flat Multiple-Attack Penalty on additional ranged attacks by 2 points (normal ranged weapons become 0 / -5 / -12; Agile ranged weapons such as the Shortbow become 0 / -3 / -8).",
+      "prerequisites": "DEX >= 2 or Deadeye"
+    },
+    {
+      "id": "feat_tactical_prep",
+      "name": "Tactical Preparation",
+      "archetypes": [
+        "warrior",
+        "paladin",
+        "monk",
+        "ranger"
+      ],
+      "cost": 3,
+      "tier_label": "standard",
+      "repeatable": false,
+      "min_level": 1,
+      "effect": "Once per turn after attacking, spend 1 Action and 1 Effort to brace your stance: your 1st attack on your next turn gains Advantage 2 (Advantage 3 at Tiers 3-4, Advantage 4 at Tier 5) and [Precisión] +(4 × Tier) flat damage."
+    }
+  ],
+  "pool_b_utilities": [
+    {
+      "id": "util_fast_healer",
+      "name": "Field Medic",
+      "cost": 2,
+      "effect": "Advantage 2 on Medicine checks and +4 extra HP restored during Breathers."
+    },
+    {
+      "id": "util_merchant",
+      "name": "Shrewd Trader",
+      "cost": 2,
+      "effect": "Resale rate increases from x0.5 to x0.65 in local markets."
+    },
+    {
+      "id": "util_polyglot",
+      "name": "Linguist",
+      "cost": 2,
+      "effect": "Learn 3 extra languages and Advantage 2 on Diplomacy with foreigners."
+    },
+    {
+      "id": "util_crafter",
+      "name": "Master Artisan",
+      "cost": 3,
+      "effect": "Advantage 2 on Crafting downtime Tension Counter checks and -10% material Bc cost."
+    },
+    {
+      "id": "util_scout",
+      "name": "Trailblazer",
+      "cost": 2,
+      "effect": "Advantage 2 on Survival/Navigation and detect ambushes one zone earlier."
+    },
+    {
+      "id": "util_lorekeeper",
+      "name": "Scholar",
+      "cost": 2,
+      "effect": "Advantage 2 on Arcana/History/Religion Recall Weakness checks."
+    }
+  ],
+  "core_skills": [
+    "Acrobatics",
+    "Alchemy",
+    "Athletics",
+    "Crafting",
+    "Deception",
+    "Diplomacy",
+    "Driving",
+    "Endurance",
+    "Engineering",
+    "History",
+    "Insight",
+    "Intimidation",
+    "Investigation",
+    "Medicine",
+    "Nature",
+    "Navigation",
+    "Occultism",
+    "Perception",
+    "Performance",
+    "Religion",
+    "Sleight of Hand",
+    "Stealth",
+    "Survival",
+    "Thievery"
+  ],
+  "fantasy_skills": [
+    "Acrobatics",
+    "Alchemy",
+    "Arcana",
+    "Athletics",
+    "Crafting",
+    "Deception",
+    "Diplomacy",
+    "Endurance",
+    "Engineering",
+    "History",
+    "Insight",
+    "Intimidation",
+    "Investigation",
+    "Medicine",
+    "Nature",
+    "Navigation",
+    "Occultism",
+    "Perception",
+    "Performance",
+    "Religion",
+    "Riding",
+    "Sleight of Hand",
+    "Stealth",
+    "Survival",
+    "Thievery"
+  ],
+  "skills": [
+    "Acrobatics",
+    "Alchemy",
+    "Arcana",
+    "Athletics",
+    "Crafting",
+    "Deception",
+    "Diplomacy",
+    "Endurance",
+    "Engineering",
+    "History",
+    "Insight",
+    "Intimidation",
+    "Investigation",
+    "Medicine",
+    "Nature",
+    "Navigation",
+    "Occultism",
+    "Perception",
+    "Performance",
+    "Religion",
+    "Riding",
+    "Sleight of Hand",
+    "Stealth",
+    "Survival",
+    "Thievery"
+  ],
+  "flaws": [
+    {
+      "id": "flaw_greedy",
+      "name": "Greedy",
+      "pool_b_bonus": 1,
+      "effect": "Must pass Resolve DC 14 to walk past valuable loot in dangerous scenes."
+    },
+    {
+      "id": "flaw_code",
+      "name": "Rigid Oath",
+      "pool_b_bonus": 2,
+      "effect": "Refuses dishonorable tactics (poison, backstabbing fleeing foes)."
+    },
+    {
+      "id": "flaw_phobia",
+      "name": "Deep Phobia",
+      "pool_b_bonus": 2,
+      "effect": "Disadvantage 2 on Resolve checks against one common trigger (fire, deep water, undead)."
+    },
+    {
+      "id": "flaw_reckless",
+      "name": "Impulsive",
+      "pool_b_bonus": 1,
+      "effect": "Disadvantage 2 on Stealth/patience checks in social/infiltration Tension scenes."
+    },
+    {
+      "id": "flaw_outcast",
+      "name": "Notorious Outcast",
+      "pool_b_bonus": 2,
+      "effect": "Disadvantage 2 on Diplomacy with lawful authorities; wanted in one region."
+    },
+    {
+      "id": "flaw_debt",
+      "name": "Blood Debt",
+      "pool_b_bonus": 3,
+      "effect": "Owes a massive favor or 500 Bc to a dangerous faction that sends collectors."
+    },
+    {
+      "id": "flaw_cursed_mark",
+      "name": "Omen Mark",
+      "pool_b_bonus": 2,
+      "effect": "Supernatural beasts recognize you immediately; Disadvantage 2 to hide from them."
+    },
+    {
+      "id": "flaw_soft_heart",
+      "name": "Merciful",
+      "pool_b_bonus": 1,
+      "effect": "Cannot strike surrendered enemies; struggles to intimidate innocent NPCs."
+    }
+  ]
+}

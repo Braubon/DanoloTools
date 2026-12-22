@@ -1,0 +1,134 @@
+{
+  "maps": [
+    {
+      "id": "map_crypt_hall",
+      "name": "Narrow Crypt Hall",
+      "size": "Small (4 zones)",
+      "zones": [
+        {"id": "Z1", "name": "Entry Stairs", "elevation": 1, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "Bone Hall", "elevation": 0, "terrain": "difficult", "hazard": null},
+        {"id": "Z3", "name": "Sarcophagus Alcove", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z4", "name": "Altar Dais", "elevation": 1, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": false},
+        {"a": "Z2", "b": "Z3", "type": "open", "cover": true, "note": "Stone pillar half-cover"},
+        {"a": "Z2", "b": "Z4", "type": "open", "cover": false},
+        {"a": "Z3", "b": "Z4", "type": "translucent", "cover": true, "note": "Iron grating (LoS yes, pass no)"}
+      ]
+    },
+    {
+      "id": "map_courtyard",
+      "name": "Watchtower Courtyard",
+      "size": "Medium (6 zones)",
+      "zones": [
+        {"id": "Z1", "name": "Gatehouse", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "Main Yard", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z3", "name": "Barricade Lane", "elevation": 0, "terrain": "difficult", "hazard": null},
+        {"id": "Z4", "name": "West Parapet", "elevation": 1, "terrain": "normal", "hazard": null},
+        {"id": "Z5", "name": "East Well", "elevation": 0, "terrain": "normal", "hazard": "Pit drop: 1d6 dmg if pushed in"},
+        {"id": "Z6", "name": "Keep Steps", "elevation": 1, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": true},
+        {"a": "Z2", "b": "Z3", "type": "open", "cover": true},
+        {"a": "Z2", "b": "Z4", "type": "open", "cover": true, "note": "Low crenellation"},
+        {"a": "Z2", "b": "Z5", "type": "open", "cover": false},
+        {"a": "Z3", "b": "Z6", "type": "open", "cover": false},
+        {"a": "Z4", "b": "Z6", "type": "solid", "cover": true, "note": "High tower wall"},
+        {"a": "Z5", "b": "Z6", "type": "concealment", "cover": false, "note": "Thick smoke brazier"}
+      ]
+    },
+    {
+      "id": "map_ruined_temple",
+      "name": "Sunken Temple & River",
+      "size": "Large (7 zones)",
+      "zones": [
+        {"id": "Z1", "name": "North Bridgehead", "elevation": 1, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "Swift River West", "elevation": -1, "terrain": "difficult", "hazard": "Current: STR/VIG DC 16 or swept 1 zone east"},
+        {"id": "Z3", "name": "Swift River East", "elevation": -1, "terrain": "difficult", "hazard": "Current: sweeps toward falls (2d6 dmg)"},
+        {"id": "Z4", "name": "Rubble Island", "elevation": 0, "terrain": "difficult", "hazard": null},
+        {"id": "Z5", "name": "Rune Threshold", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z6", "name": "Outer Cloister", "elevation": 1, "terrain": "normal", "hazard": null},
+        {"id": "Z7", "name": "Inner Sanctum", "elevation": 2, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": false},
+        {"a": "Z2", "b": "Z3", "type": "open", "cover": false},
+        {"a": "Z1", "b": "Z4", "type": "open", "cover": true},
+        {"a": "Z4", "b": "Z5", "type": "open", "cover": false, "hazard": "Energy Barrier: 2d6 lightning dmg on crossing"},
+        {"a": "Z3", "b": "Z5", "type": "open", "cover": false},
+        {"a": "Z5", "b": "Z6", "type": "concealment", "cover": false, "note": "Incense fog"},
+        {"a": "Z6", "b": "Z7", "type": "open", "cover": true}
+      ]
+    },
+    {
+      "id": "map_obsidian_arena",
+      "name": "Obsidian Sanctum Arena (Boss)",
+      "size": "Large Multi-Elevation (6 zones)",
+      "zones": [
+        {"id": "Z1", "name": "Entry Arch", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "Central Floor", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z3", "name": "Fire Pit Ring", "elevation": -1, "terrain": "difficult", "hazard": "Ember Ring: 2d6 fire dmg entering/ending turn"},
+        {"id": "Z4", "name": "West Balcony", "elevation": 2, "terrain": "normal", "hazard": null},
+        {"id": "Z5", "name": "East Balcony", "elevation": 2, "terrain": "normal", "hazard": null},
+        {"id": "Z6", "name": "Obsidian Throne", "elevation": 1, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": true},
+        {"a": "Z2", "b": "Z3", "type": "open", "cover": false},
+        {"a": "Z2", "b": "Z6", "type": "open", "cover": true},
+        {"a": "Z3", "b": "Z6", "type": "translucent", "cover": false, "note": "Arcane bone cage"},
+        {"a": "Z1", "b": "Z4", "type": "open", "cover": true},
+        {"a": "Z4", "b": "Z6", "type": "open", "cover": true},
+        {"a": "Z1", "b": "Z5", "type": "open", "cover": true},
+        {"a": "Z5", "b": "Z6", "type": "open", "cover": true}
+      ]
+    },
+    {
+      "id": "map_skybridge",
+      "name": "Gale Skybridge",
+      "size": "Large Vertical (5 zones)",
+      "zones": [
+        {"id": "Z1", "name": "West Bastion", "elevation": 2, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "North Span", "elevation": 1, "terrain": "normal", "hazard": "Gale Crosswind: Firmness DC 20 or pushed 1 zone toward chasm on Fumble"},
+        {"id": "Z3", "name": "Central Arch", "elevation": 2, "terrain": "difficult", "hazard": "Broken rail: Push over edge deals 4d6 fall dmg & returns PC clinging to Z2/Z4"},
+        {"id": "Z4", "name": "South Span", "elevation": 1, "terrain": "normal", "hazard": "Gale Crosswind: Firmness DC 20 or pushed 1 zone toward chasm on Fumble"},
+        {"id": "Z5", "name": "East Spire", "elevation": 3, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": true},
+        {"a": "Z1", "b": "Z4", "type": "open", "cover": true},
+        {"a": "Z2", "b": "Z3", "type": "open", "cover": false},
+        {"a": "Z4", "b": "Z3", "type": "open", "cover": false},
+        {"a": "Z3", "b": "Z5", "type": "open", "cover": true, "note": "Crumbling parapet"},
+        {"a": "Z2", "b": "Z4", "type": "translucent", "cover": false, "note": "Open chasm gap (LoS yes, pass no)"}
+      ]
+    },
+    {
+      "id": "map_catacomb_maze",
+      "name": "Cinder Catacomb Maze (Endgame)",
+      "size": "Large Choke-Point (7 zones)",
+      "zones": [
+        {"id": "Z1", "name": "Ash Vestibule", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z2", "name": "West Gallery", "elevation": 0, "terrain": "difficult", "hazard": null},
+        {"id": "Z3", "name": "East Gallery", "elevation": 0, "terrain": "normal", "hazard": "Steam Vent: 2d6 fire dmg end of turn"},
+        {"id": "Z4", "name": "Central Rotunda", "elevation": 0, "terrain": "normal", "hazard": null},
+        {"id": "Z5", "name": "Smoke Hall", "elevation": 0, "terrain": "normal", "hazard": "Thick Smoke: Concealment inside zone"},
+        {"id": "Z6", "name": "Magma Crossing", "elevation": -1, "terrain": "difficult", "hazard": "Lava Trench: 3d6 fire dmg crossing/entering"},
+        {"id": "Z7", "name": "Sovereign Vault", "elevation": 1, "terrain": "normal", "hazard": null}
+      ],
+      "borders": [
+        {"a": "Z1", "b": "Z2", "type": "open", "cover": true},
+        {"a": "Z1", "b": "Z3", "type": "open", "cover": true},
+        {"a": "Z2", "b": "Z4", "type": "concealment", "cover": false},
+        {"a": "Z3", "b": "Z4", "type": "solid", "cover": true, "note": "Collapsed wall"},
+        {"a": "Z3", "b": "Z5", "type": "open", "cover": false},
+        {"a": "Z4", "b": "Z5", "type": "open", "cover": true},
+        {"a": "Z4", "b": "Z6", "type": "open", "cover": false},
+        {"a": "Z5", "b": "Z7", "type": "open", "cover": true},
+        {"a": "Z6", "b": "Z7", "type": "translucent", "cover": false, "note": "Basalt arch"}
+      ]
+    }
+  ]
+}

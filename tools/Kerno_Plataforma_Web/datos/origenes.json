@@ -1,0 +1,233 @@
+{
+  "model": "pool_a_b_package_costs",
+  "package_discount_per_pool": 1,
+  "safety_rules": [
+    "No cross-pool subsidies (strict D-11: never discount Pool A by charging more in Pool B).",
+    "Pool B cap protects low-INT builds (Basic 2B-3B max; Exotic 4B max).",
+    "Parity among basic origins (0-1A / 2B); reserve higher costs (2A / 3B) for clearly larger or colossal origins."
+  ],
+  "zero_a_criterion": "Combat traits stay at 0A only if defensive, utility, or limited-use (1/encounter or 1/Long Rest) and grant neither flat damage nor permanent Advantage.",
+  "origins": [
+    {
+      "id": "human",
+      "name_en": "Human",
+      "name_es": "Humano",
+      "tier": "Base",
+      "size": "Medium",
+      "cost_a": 0,
+      "cost_b": 0,
+      "value_a": 0,
+      "value_b": 0,
+      "description": "Versatile, ambitious, and quick to adapt to any trade or battlefield. Humans keep 100% of their Pool A and Pool B points with total freedom of construction.",
+      "traits": []
+    },
+    {
+      "id": "dwarf",
+      "name_en": "Dwarf",
+      "name_es": "Enano",
+      "tier": "Basic",
+      "size": "Medium",
+      "cost_a": 1,
+      "cost_b": 2,
+      "value_a": 2,
+      "value_b": 3,
+      "description": "Stout folk carved from highland stone and forge halls, famous for stubborn endurance, masterwork craft, and unyielding stances.",
+      "traits": [
+        {"name": "Hardy & Stone Firmness", "pool": "A", "effect": "+4 HP at Lv 1 (+1 per Tier) and +1 Firmness vs Push/Trip maneuvers."},
+        {"name": "Forge Heritage", "pool": "B", "effect": "Advantage 2 vs poison, Advantage 2 on stone crafting, and Darkvision."}
+      ]
+    },
+    {
+      "id": "elf",
+      "name_en": "Elf",
+      "name_es": "Elfo",
+      "tier": "Basic",
+      "size": "Medium",
+      "cost_a": 1,
+      "cost_b": 2,
+      "value_a": 2,
+      "value_b": 3,
+      "description": "Long-lived, sharp-eyed wanderers of ancient woods and starlit citadels. Graceful and patient, they notice subtle shifts long before others react.",
+      "traits": [
+        {"name": "Fleet Step & Reflexes", "pool": "A", "effect": "Ignore the first Difficult Terrain zone penalty each turn and Advantage 2 on Initiative."},
+        {"name": "Keen Senses & Longevity", "pool": "B", "effect": "Advantage 2 on Perception checks and remarkable longevity."}
+      ]
+    },
+    {
+      "id": "gnome",
+      "name_en": "Gnome",
+      "name_es": "Gnomo",
+      "tier": "Basic",
+      "size": "Small",
+      "cost_a": 0,
+      "cost_b": 2,
+      "value_a": 1,
+      "value_b": 3,
+      "description": "Small, relentlessly curious tinkerers and illusionists drawn to riddles, clockwork, and stray sparks of wild magic.",
+      "traits": [
+        {"name": "Arcane Curiosity", "pool": "A/B", "effect": "Learn 1 extra Cantrip (RV <= 1) outside Power Pack slots and +1 Resolve vs illusions."},
+        {"name": "Clever Sight", "pool": "B", "effect": "Advantage 2 on riddles/tinkering and Low-light Vision."}
+      ]
+    },
+    {
+      "id": "halfling",
+      "name_en": "Halfling",
+      "name_es": "Mediano",
+      "tier": "Basic",
+      "size": "Small",
+      "cost_a": 0,
+      "cost_b": 2,
+      "value_a": 1,
+      "value_b": 3,
+      "description": "Cheerful, sure-footed travelers of pastoral shires and riverboats whose quiet courage and uncanny luck repeatedly defy the odds.",
+      "traits": [
+        {"name": "Small Stature Luck", "pool": "A/B", "effect": "Once per Long Rest, shift a natural 1 Fumble to a regular Failure."},
+        {"name": "Brave Heart", "pool": "B", "effect": "+1 Resolve vs fear effects and Advantage 2 on Stealth in cover."}
+      ]
+    },
+    {
+      "id": "goblin",
+      "name_en": "Goblin",
+      "name_es": "Trasgo",
+      "tier": "Basic",
+      "size": "Small",
+      "cost_a": 0,
+      "cost_b": 2,
+      "value_a": 1,
+      "value_b": 3,
+      "description": "Scrappy, inventive survivors who haunt alleys, ruins, and cavern warrens, turning scraps and quick feet into deadly advantages.",
+      "traits": [
+        {"name": "Skitter", "pool": "A/B", "effect": "Once per encounter, Disengage as a free Reaction when missed in melee."},
+        {"name": "Scavenger Craft", "pool": "B", "effect": "Advantage 2 on Crafting/Thievery with improvised tools and Darkvision."}
+      ]
+    },
+    {
+      "id": "orc",
+      "name_en": "Orc",
+      "name_es": "Orco",
+      "tier": "Basic",
+      "size": "Medium",
+      "cost_a": 1,
+      "cost_b": 2,
+      "value_a": 2,
+      "value_b": 3,
+      "description": "Broad-shouldered warriors of harsh steppes and mountain clans driven by fierce momentum, pride, and sheer refusal to fall.",
+      "traits": [
+        {"name": "Relentless Frame & Charge", "pool": "A", "effect": "Once per Long Rest drop to 1 HP instead of 0 HP; Advantage 2 on your first melee attack after moving into a zone."},
+        {"name": "Clan Hardiness", "pool": "B", "effect": "Advantage 2 on Intimidation or Endurance checks against harsh weather."}
+      ]
+    },
+    {
+      "id": "ratfolk",
+      "name_en": "Ratfolk",
+      "name_es": "Ratido",
+      "tier": "Basic",
+      "size": "Small",
+      "cost_a": 1,
+      "cost_b": 2,
+      "value_a": 2,
+      "value_b": 3,
+      "description": "Agile rodent-featured denizens of warrens, sewers, and crowded ports who rely on tight teamwork and sharp survival instincts.",
+      "traits": [
+        {"name": "Pack Tactics", "pool": "A", "effect": "Advantage 2 when attacking an enemy Engaged with an ally."},
+        {"name": "Sewer Survivor", "pool": "B", "effect": "Advantage 2 vs disease and Darkvision."}
+      ]
+    },
+    {
+      "id": "drakido",
+      "name_en": "Drakido",
+      "name_es": "Drakido",
+      "tier": "Exotic",
+      "size": "Medium",
+      "cost_a": 1,
+      "cost_b": 3,
+      "value_a": 2,
+      "value_b": 4,
+      "description": "Proud descendants of draconic bloodlines bearing faint scales, vertical pupils, and a spark of elemental breath tied to their lineage.",
+      "traits": [
+        {"name": "Draconic Scales & Breath", "pool": "A", "effect": "+1 DR when unarmored or Light armor; once per encounter, 1 action hits up to 2 enemies in your same zone (range 0) dealing 1d6*Tier elemental damage (Firmness or Defense)."},
+        {"name": "Elemental Lineage", "pool": "B", "effect": "Resist 2 to one chosen element and imposing draconic bearing."}
+      ]
+    },
+    {
+      "id": "maskano",
+      "name_en": "Maskano",
+      "name_es": "Maskano",
+      "tier": "Exotic",
+      "size": "Medium",
+      "cost_a": 0,
+      "cost_b": 3,
+      "value_a": 1,
+      "value_b": 4,
+      "description": "Enigmatic shapeshifters able to reshape their features and voice in moments, prized as spies, actors, and unsettling tricksters.",
+      "traits": [
+        {"name": "Unsettling Form", "pool": "A/B", "effect": "Once per encounter, Reaction to inflict Disadvantage 2 on an attacker targeting Resolve or Defense."},
+        {"name": "Shifting Visage", "pool": "B", "effect": "Alter face/voice with 1 action; Advantage 2 on Deception when disguised."}
+      ]
+    },
+    {
+      "id": "chielido",
+      "name_en": "Chielido",
+      "name_es": "Chielido",
+      "tier": "Exotic",
+      "size": "Medium",
+      "cost_a": 0,
+      "cost_b": 3,
+      "value_a": 1,
+      "value_b": 4,
+      "description": "Mortals touched by celestial grace, often marked by luminous eyes, soft golden hair, or a serene aura that wards off darkness.",
+      "traits": [
+        {"name": "Mending Touch", "pool": "A/B", "effect": "Once per Long Rest, 1 action restores 1d6 + Tier*2 HP to self or an ally in your same zone or an adjacent zone (range 0-1)."},
+        {"name": "Radiant Grace", "pool": "B", "effect": "Resist 2 to radiant/shadow; glow light at will."}
+      ]
+    },
+    {
+      "id": "cindrido",
+      "name_en": "Cindrido",
+      "name_es": "Cindrido",
+      "tier": "Exotic",
+      "size": "Medium",
+      "cost_a": 1,
+      "cost_b": 3,
+      "value_a": 2,
+      "value_b": 4,
+      "description": "Ember-veined mortals descended from infernal or volcanic bloodlines, with warm ash-toned skin, small horns, and a fiery temper against aggressors.",
+      "traits": [
+        {"name": "Cinder Rebuke", "pool": "A", "effect": "Once per encounter, Reaction deals 1d4*Tier fire damage to melee attacker."},
+        {"name": "Ashen Skin", "pool": "B", "effect": "Resist 2 to fire; ignore minor heat hazards."}
+      ]
+    },
+    {
+      "id": "praulo",
+      "name_en": "Praulo",
+      "name_es": "Praulo",
+      "tier": "Exotic",
+      "size": "Medium",
+      "cost_a": 0,
+      "cost_b": 3,
+      "value_a": 1,
+      "value_b": 4,
+      "description": "People attuned to a primordial element (air, earth, fire, or water), manifesting windswept hair, crystalline skin, glowing embers, or rippling irises.",
+      "traits": [
+        {"name": "Primal Surge", "pool": "A/B", "effect": "Once per encounter, 1 action shifts 1 zone ignoring Engaged Reaction."},
+        {"name": "Elemental Kinship", "pool": "B", "effect": "Choose air/earth/fire/water: Resist 2 and ignore matching hazard penalties."}
+      ]
+    },
+    {
+      "id": "kolosano",
+      "name_en": "Kolosano",
+      "name_es": "Kolosano",
+      "tier": "Major",
+      "size": "Large",
+      "cost_a": 2,
+      "cost_b": 3,
+      "value_a": 3,
+      "value_b": 4,
+      "description": "Towering giant-kin standing head and shoulders above most folk, built like living monoliths capable of shrugging off crushing blows.",
+      "traits": [
+        {"name": "Towering Mass & Stone's Shrug", "pool": "A", "effect": "Large size (+1 Firmness, counts as 2 for Zone Control); once per encounter, Reaction reduces one physical hit by 1d6 + Tier*2 damage."},
+        {"name": "Monolithic Presence", "pool": "B", "effect": "Superior carrying capacity and imposing physical presence."}
+      ]
+    }
+  ]
+}

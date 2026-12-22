@@ -1,0 +1,899 @@
+{
+  "currency": "Bc",
+  "pilot_tl": 1,
+  "pilot_nm": 3,
+  "slots": [
+    "Armor",
+    "Main Hand",
+    "Off Hand",
+    "Head",
+    "Neck",
+    "Cloak",
+    "Hands",
+    "Ring 1",
+    "Ring 2",
+    "Belt",
+    "Feet"
+  ],
+  "weapons": [
+    {
+      "id": "wpn_dagger",
+      "name": "Dagger",
+      "group": "light",
+      "die": 4,
+      "hands": 1,
+      "damage_attr": "Rank",
+      "range_zones": 1,
+      "traits": [
+        "Agile",
+        "Finesse",
+        "Thrown",
+        "Simple"
+      ],
+      "crit_effect": "None (Simple)",
+      "bc": 11,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_shortsword",
+      "name": "Shortsword",
+      "group": "light",
+      "die": 6,
+      "hands": 1,
+      "damage_attr": "Rank",
+      "range_zones": 0,
+      "traits": [
+        "Agile",
+        "Finesse"
+      ],
+      "crit_effect": "+3 precision damage",
+      "bc": 26,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_rapier",
+      "name": "Rapier",
+      "group": "1h",
+      "die": 6,
+      "hands": 1,
+      "damage_attr": "Rank",
+      "range_zones": 0,
+      "traits": [
+        "Finesse",
+        "Deadly"
+      ],
+      "crit_effect": "Expose target 1 round",
+      "bc": 30,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_longsword",
+      "name": "Longsword",
+      "group": "1h",
+      "die": 8,
+      "hands": 1,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Versatile (d10)",
+        "Parry"
+      ],
+      "crit_effect": "Bleed 3/round",
+      "bc": 44,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_mace",
+      "name": "War Mace",
+      "group": "1h",
+      "die": 8,
+      "hands": 1,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Armor-Piercing 2"
+      ],
+      "crit_effect": "Daze (Disadvantage 2 next roll)",
+      "bc": 40,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_waraxe",
+      "name": "Battle Axe",
+      "group": "1h",
+      "die": 8,
+      "hands": 1,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Sweep"
+      ],
+      "crit_effect": "Cleave 1/2 dmg to 2nd foe",
+      "bc": 32,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_greatsword",
+      "name": "Greatsword",
+      "group": "2h",
+      "die": 12,
+      "hands": 2,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Heavy (STR>=2)",
+        "Cleaving"
+      ],
+      "crit_effect": "Push 1 zone",
+      "bc": 65,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_greataxe",
+      "name": "Greataxe",
+      "group": "2h",
+      "die": 12,
+      "hands": 2,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Heavy (STR>=2)",
+        "Brutal"
+      ],
+      "crit_effect": "+4 bonus crit damage",
+      "bc": 60,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_halberd",
+      "name": "Halberd",
+      "group": "2h",
+      "die": 10,
+      "hands": 2,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Heavy (STR>=2)",
+        "Zone-Reach",
+        "Trip"
+      ],
+      "crit_effect": "Knock Prone",
+      "bc": 50,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_quarterstaff",
+      "name": "Quarterstaff",
+      "group": "2h",
+      "die": 6,
+      "hands": 2,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Focus",
+        "Defensive",
+        "Trip",
+        "Simple"
+      ],
+      "crit_effect": "None (Simple)",
+      "bc": 14,
+      "tl": 0,
+      "nm": 0
+    },
+    {
+      "id": "wpn_shortbow",
+      "name": "Shortbow",
+      "group": "ranged",
+      "die": 6,
+      "hands": 2,
+      "damage_attr": "Rank",
+      "range_zones": 2,
+      "traits": [
+        "Agile",
+        "Reload 0"
+      ],
+      "crit_effect": "Pin (Slow 1 round)",
+      "bc": 35,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_longbow",
+      "name": "Longbow",
+      "group": "ranged",
+      "die": 8,
+      "hands": 2,
+      "damage_attr": "Rank",
+      "range_zones": 4,
+      "traits": [
+        "Volley",
+        "Heavy-Pull (STR>=1)"
+      ],
+      "crit_effect": "Bleed 3/round",
+      "bc": 55,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_crossbow",
+      "name": "Heavy Crossbow",
+      "group": "ranged",
+      "die": 10,
+      "hands": 2,
+      "damage_attr": "Rank",
+      "range_zones": 3,
+      "traits": [
+        "Armor-Piercing 2",
+        "Reload 1"
+      ],
+      "crit_effect": "Expose 1 round",
+      "bc": 70,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "wpn_javelin",
+      "name": "Javelin",
+      "group": "thrown",
+      "die": 6,
+      "hands": 1,
+      "damage_attr": "STR",
+      "range_zones": 2,
+      "traits": [
+        "Thrown",
+        "Simple",
+        "Multiple (5)"
+      ],
+      "crit_effect": "None (Simple)",
+      "bc": 10,
+      "tl": 0,
+      "nm": 0,
+      "bundle_5_bc": 15
+    },
+    {
+      "id": "wpn_flintlock",
+      "name": "Flintlock Pistol",
+      "group": "ranged",
+      "die": 10,
+      "hands": 1,
+      "damage_attr": "Rank",
+      "range_zones": 2,
+      "traits": [
+        "Armor-Piercing 3",
+        "Loud",
+        "Reload 2"
+      ],
+      "crit_effect": "Stagger (-1 Action next)",
+      "bc": 58,
+      "tl": 2,
+      "nm": 0,
+      "import_bc_tl1": 232
+    },
+    {
+      "id": "wpn_unarmed",
+      "name": "Unarmed Strike",
+      "group": "light",
+      "die": 4,
+      "hands": 0,
+      "damage_attr": "STR",
+      "range_zones": 0,
+      "traits": [
+        "Agile",
+        "Nonlethal Opt"
+      ],
+      "crit_effect": "Daze",
+      "bc": 0,
+      "tl": 0,
+      "nm": 0
+    }
+  ],
+  "armors": [
+    {
+      "id": "arm_none",
+      "name": "Unarmored Clothes",
+      "category": "none",
+      "guard_attr": "DEX",
+      "def_bonus": 0,
+      "dr": 0,
+      "str_req": -1,
+      "penalty": "None",
+      "bc": 5,
+      "tl": 0,
+      "nm": 0
+    },
+    {
+      "id": "arm_leather",
+      "name": "Studded Leather",
+      "category": "light",
+      "guard_attr": "DEX",
+      "def_bonus": 2,
+      "dr": 1,
+      "str_req": -1,
+      "penalty": "None",
+      "bc": 40,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "arm_gambeson",
+      "name": "Reinforced Gambeson",
+      "category": "light",
+      "guard_attr": "DEX",
+      "def_bonus": 1,
+      "dr": 1,
+      "str_req": -1,
+      "penalty": "None",
+      "bc": 35,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "arm_chain",
+      "name": "Chainmail Hauberk",
+      "category": "medium",
+      "guard_attr": "DEX_OR_STR",
+      "def_bonus": 2,
+      "dr": 2,
+      "str_req": 1,
+      "penalty": "Disadvantage 1 Stealth",
+      "bc": 85,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "arm_brigandine",
+      "name": "Brigandine Coat",
+      "category": "medium",
+      "guard_attr": "DEX_OR_STR",
+      "def_bonus": 3,
+      "dr": 1,
+      "str_req": 1,
+      "penalty": "Disadvantage 1 Stealth",
+      "bc": 95,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "arm_halfplate",
+      "name": "Half-Plate",
+      "category": "heavy",
+      "guard_attr": "STR",
+      "def_bonus": 3,
+      "dr": 3,
+      "str_req": 2,
+      "penalty": "Disadvantage 2 Stealth/Swim",
+      "bc": 160,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "arm_fullplate",
+      "name": "Full Plate",
+      "category": "heavy",
+      "guard_attr": "STR",
+      "def_bonus": 4,
+      "dr": 4,
+      "str_req": 3,
+      "penalty": "Disadvantage 2 Stealth, Disadvantage 1 Acrobatics",
+      "bc": 320,
+      "tl": 1,
+      "nm": 0
+    }
+  ],
+  "shields": [
+    {
+      "id": "shd_none",
+      "name": "No Shield",
+      "def_bonus": 0,
+      "block_dr": 0,
+      "bc": 0,
+      "tl": 0,
+      "nm": 0
+    },
+    {
+      "id": "shd_buckler",
+      "name": "Buckler",
+      "def_bonus": 1,
+      "block_dr": 2,
+      "bc": 15,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "shd_heater",
+      "name": "Heater Shield",
+      "def_bonus": 2,
+      "block_dr": 4,
+      "bc": 35,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "shd_tower",
+      "name": "Tower Shield",
+      "def_bonus": 3,
+      "block_dr": 6,
+      "bc": 75,
+      "tl": 1,
+      "nm": 0,
+      "notes": "Grants portable half-cover; requires STR>=2."
+    }
+  ],
+  "consumables": [
+    {
+      "id": "con_supply",
+      "name": "Healing Supply Kit",
+      "category": "supply",
+      "effect": "Required for 1 Breather (10 min).",
+      "bc": 12,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "con_potion_heal",
+      "name": "Healing Potion",
+      "category": "healing",
+      "effect": "1 action: restore 2d8 + 4 HP.",
+      "bc": 35,
+      "tl": 1,
+      "nm": 2
+    },
+    {
+      "id": "con_tonic_effort",
+      "name": "Effort Tonic",
+      "category": "tonic",
+      "effect": "1 action: restore 8 Effort. Side effect: VIG DC 16 or +1 Exhaustion after 1 hour.",
+      "bc": 65,
+      "tl": 1,
+      "nm": 2
+    },
+    {
+      "id": "con_tonic_greater",
+      "name": "Surge Elixir",
+      "category": "tonic",
+      "effect": "1 action: restore 14 Effort. Side effect: take 2d6 damage & VIG DC 18 or +1 Exhaustion.",
+      "bc": 160,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_scroll_minor",
+      "name": "Scroll (RV 2-3)",
+      "category": "scroll",
+      "effect": "Cast one RV 2-3 power once (INT check DC 14+RV).",
+      "bc": 45,
+      "tl": 1,
+      "nm": 2
+    },
+    {
+      "id": "con_rune_striking",
+      "name": "Edge Rune (+1)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Etched on weapon: +1 attack & +2 damage (uses 1 attunement slot).",
+      "bc": 220,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_rune_striking_2",
+      "name": "Edge Rune (+2)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Tier 3+ weapon rune: +2 attack & +4 damage (replaces +1; 1 attunement slot).",
+      "bc": 1200,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_rune_striking_3",
+      "name": "Edge Rune (+3)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Tier 4-5 weapon rune: +3 attack & +7 damage (replaces +2; 1 attunement slot).",
+      "bc": 4800,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_rune_ward",
+      "name": "Aegis Rune (+1)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Etched on armor: +1 DR (uses 1 attunement slot).",
+      "bc": 250,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_rune_ward_2",
+      "name": "Aegis Rune (+2)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Tier 3+ armor rune: +2 DR & +1 Defense (replaces +1; 1 attunement slot).",
+      "bc": 1400,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_rune_ward_3",
+      "name": "Aegis Rune (+3)",
+      "category": "rune",
+      "attune": true,
+      "effect": "Tier 4-5 armor rune: +3 DR & +2 Defense (replaces +2; 1 attunement slot).",
+      "bc": 5200,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_wand_spark",
+      "name": "Wand of Sparks (5 chg)",
+      "category": "wand",
+      "attune": true,
+      "effect": "Cast Spark Bolt or Minor RV<=2 power using 1 charge (recharges 1/day; uses 1 attunement slot).",
+      "bc": 140,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_staff_grove",
+      "name": "Grove Staff (8 chg)",
+      "category": "staff",
+      "attune": true,
+      "hands": 2,
+      "effect": "Channel Druid/Cleric powers -1 Effort (min 1) using charges (uses 1 attunement slot).",
+      "bc": 380,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "con_pack_adv",
+      "name": "Adventurer's Pack",
+      "category": "mundane",
+      "effect": "Backpack, bedroll, rope (15m / 1 zone), 5 torches, flint & steel, 3 days rations & waterskins.",
+      "bc": 10,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "con_tools_thief",
+      "name": "Thieves' Tools",
+      "category": "mundane",
+      "effect": "Required for Thievery lock/trap checks without Disadvantage 2.",
+      "bc": 15,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "con_kit_healer",
+      "name": "Field Medicine Bag",
+      "category": "mundane",
+      "effect": "Reusable tools for Medicine checks (does not replace Healing Supply Kits).",
+      "bc": 14,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "con_tools_artisan",
+      "name": "Artisan's / Alchemy Tools",
+      "category": "mundane",
+      "effect": "Required for Crafting/Alchemy downtime Tension Counter projects without Disadvantage 2.",
+      "bc": 25,
+      "tl": 1,
+      "nm": 0
+    },
+    {
+      "id": "con_craft_stock",
+      "name": "Raw Crafting Stock (50 Bc)",
+      "category": "mundane",
+      "effect": "Consumable reagents/ingots; crafting items costs 50% of retail Bc in raw stock (45% w/ Master Artisan).",
+      "bc": 50,
+      "tl": 1,
+      "nm": 0
+    }
+  ],
+  "magic_items": [
+    {
+      "id": "mag_ring_resolve",
+      "name": "Ring of Calm",
+      "slot": "Ring",
+      "attune": true,
+      "effect": "+2 Resolve vs fear and mental effects.",
+      "bc": 400,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_cloak_mist",
+      "name": "Mist Cloak",
+      "slot": "Cloak",
+      "attune": true,
+      "effect": "Once per encounter, gain Concealment for 1 round as Reaction.",
+      "bc": 550,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_boots_stride",
+      "name": "Strider Boots",
+      "slot": "Feet",
+      "attune": true,
+      "effect": "Ignore Difficult Terrain once per turn.",
+      "bc": 450,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_belt_ox",
+      "name": "Oxen Belt",
+      "slot": "Belt",
+      "attune": true,
+      "effect": "+2 Firmness and +1 collision damage per Tier.",
+      "bc": 500,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_amulet_effort",
+      "name": "Siphon Amulet",
+      "slot": "Neck",
+      "attune": true,
+      "effect": "+4 Max Effort and once/day restore 4 Effort as 1 action.",
+      "bc": 900,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_helm_sight",
+      "name": "Vigilant Helm",
+      "slot": "Head",
+      "attune": true,
+      "effect": "Cannot be surprised; Advantage 2 on Initiative.",
+      "bc": 650,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_handwraps_2",
+      "name": "Iron-Silk Handwraps (+2)",
+      "slot": "Hands",
+      "attune": true,
+      "effect": "Tier 3+ unarmed weapon focus: +2 attack & +4 damage.",
+      "bc": 1250,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_handwraps_3",
+      "name": "Astral Handwraps (+3)",
+      "slot": "Hands",
+      "attune": true,
+      "effect": "Tier 4-5 unarmed weapon focus: +3 attack & +7 damage.",
+      "bc": 4900,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_staff_archmage",
+      "name": "Archmage Focus Staff",
+      "slot": "Main Hand",
+      "attune": true,
+      "hands": 2,
+      "effect": "Tier 4-5 arcane focus: +2 power aim & +4 potency on non-cantrip spells; 1/day -3 Effort on 1 cast.",
+      "bc": 6500,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_cloak_sovereign",
+      "name": "Cloak of Warding",
+      "slot": "Cloak",
+      "attune": true,
+      "effect": "Tier 4-5 cloak: +2 Defense & +2 Resolve; 1/encounter negate 1 Condition as Reaction.",
+      "bc": 5400,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_greaves_titan",
+      "name": "Titan Greaves",
+      "slot": "Feet",
+      "attune": true,
+      "effect": "Tier 4-5 boots: +3 Firmness, immune to Difficult Terrain, +4 collision dmg.",
+      "bc": 4200,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_crown_resolve",
+      "name": "Crown of Clarity",
+      "slot": "Head",
+      "attune": true,
+      "effect": "Tier 4-5 helm: +3 Resolve, Advantage 2 on Initiative, cannot be stunned on non-Crit.",
+      "bc": 7200,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_relic_divine",
+      "name": "Divine Relic Focus",
+      "slot": "Main Hand",
+      "attune": true,
+      "hands": 1,
+      "effect": "Tier 4-5 divine focus: +2 power aim & +5 bonus HP on healing spells; 1/day -3 Effort.",
+      "bc": 6400,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_bard_resonator",
+      "name": "Bardic Resonator",
+      "slot": "Main Hand",
+      "attune": true,
+      "hands": 1,
+      "effect": "Tier 4-5 instrument: +2 power aim & Aid grants Advantage 4 + 4 temp HP.",
+      "bc": 6100,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_primal_totem",
+      "name": "Primal Totem Staff",
+      "slot": "Main Hand",
+      "attune": true,
+      "hands": 2,
+      "effect": "Tier 4-5 primal focus: +2 power aim; Beast Form temp HP +12; 1/day free Entangle Zone.",
+      "bc": 6200,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_ring_shadowblade",
+      "name": "Shadowblade Ring",
+      "slot": "Ring",
+      "attune": true,
+      "effect": "Tier 3-5 ring: +3 precision dmg vs Exposed/flanked foes; 1/encounter free Disengage.",
+      "bc": 3600,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_mantle_aegis",
+      "name": "Aegis Mantle",
+      "slot": "Cloak",
+      "attune": true,
+      "effect": "Tier 4-5 mantle: +2 DR, Resist 3 to one chosen element; 1/enc +4 Shield Block.",
+      "bc": 5900,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_grimoire_runic",
+      "name": "Runic Grimoire",
+      "slot": "Off Hand",
+      "attune": true,
+      "effect": "Tier 4-5 tome: +2 known RV<=10 spells, +3 spell damage on 1st cast/encounter.",
+      "bc": 6800,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_gauntlets_vanguard",
+      "name": "Vanguard Gauntlets",
+      "slot": "Hands",
+      "attune": true,
+      "effect": "Tier 4-5 gauntlets: +2 melee damage, +2 Firmness, Push pushes +1 extra zone on Crit.",
+      "bc": 4400,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_amulet_vitality",
+      "name": "Amulet of Vitality",
+      "slot": "Neck",
+      "attune": true,
+      "effect": "Tier 4-5 neck: +30 Max HP, Advantage 2 on Dying/status recovery checks.",
+      "bc": 5600,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_cloak_stormstrider",
+      "name": "Stormstrider Cloak",
+      "slot": "Cloak",
+      "attune": true,
+      "effect": "Tier 4-5 cloak: Ignore wind/push hazards once/turn; 1/enc shift 2 zones as 1 action.",
+      "bc": 5100,
+      "tl": 1,
+      "nm": 3
+    },
+    {
+      "id": "mag_sovereign_blade",
+      "name": "Sovereign Blade (+3)",
+      "slot": "Main Hand",
+      "attune": true,
+      "hands": 1,
+      "effect": "Tier 5 weapon: +3 atk, +7 radiant/force dmg, ignores 2 DR on hit.",
+      "bc": 9500,
+      "tl": 1,
+      "nm": 3
+    }
+  ],
+  "tl_nm_ip_examples": [
+    {
+      "setting": "Prehistory",
+      "tl": 0,
+      "nm": 0,
+      "example_ip": "Stone Age"
+    },
+    {
+      "setting": "Low-Magic Medieval",
+      "tl": 1,
+      "nm": 1,
+      "example_ip": "A Song of Ice and Fire"
+    },
+    {
+      "setting": "Mythic Medieval Fantasy",
+      "tl": 1,
+      "nm": 2,
+      "example_ip": "The Lord of the Rings"
+    },
+    {
+      "setting": "Classical High Fantasy (Kerno Pilot)",
+      "tl": 1,
+      "nm": 3,
+      "example_ip": "Forgotten Realms / Pathfinder"
+    },
+    {
+      "setting": "Steampunk / Magitec",
+      "tl": 2,
+      "nm": 4,
+      "example_ip": "Arcane / Eberron (Steam + Magic)"
+    },
+    {
+      "setting": "Combustion / Dieselpunk",
+      "tl": 3,
+      "nm": 1,
+      "example_ip": "1920s-1950s / Classic Call of Cthulhu"
+    },
+    {
+      "setting": "Modern Era",
+      "tl": 4,
+      "nm": 1,
+      "example_ip": "Contemporary / Modern Horror"
+    },
+    {
+      "setting": "Near-Future Cyberpunk",
+      "tl": 5,
+      "nm": 0,
+      "example_ip": "Cyberpunk / Deus Ex"
+    },
+    {
+      "setting": "Interplanetary",
+      "tl": 6,
+      "nm": 0,
+      "example_ip": "The Expanse"
+    },
+    {
+      "setting": "Interstellar Space Opera",
+      "tl": 7,
+      "nm": 2,
+      "example_ip": "Star Wars / Mass Effect"
+    },
+    {
+      "setting": "Post-Scarcity Transhuman",
+      "tl": 8,
+      "nm": 0,
+      "example_ip": "Eclipse Phase / The Culture"
+    }
+  ]
+}

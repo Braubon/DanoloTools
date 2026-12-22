@@ -1,0 +1,174 @@
+{
+  "iteration": "iter_20",
+  "core_die": 30,
+  "situational_die_steps": [2, 4, 6, 8, 10, 12],
+  "crit_margin": 15,
+  "nat_1_shift": -1,
+  "nat_30_shift": 1,
+  "max_normal_elements": 3,
+  "round_seconds": 10,
+  "base_defense": 14,
+  "base_firmness": 14,
+  "base_resolve": 14,
+  "hp_base": 28,
+  "hp_vig_mult": 4,
+  "hp_per_level_base": 6,
+  "hp_formula_note": "22 + 3*VIG + level*(6 + VIG)",
+  "effort_base": 6,
+  "effort_per_level": 1,
+  "reactions_base": 1,
+  "reactions_attr_thresholds": [5, 7],
+  "initiative_dc_base": 15,
+  "actions_per_turn": 3,
+  "map_penalties": {
+    "normal": [0, -7, -14],
+    "agile": [0, -5, -10]
+  },
+  "map_uses_flat_penalty": true,
+  "map_step_indices": {
+    "normal": [0, 0, 0],
+    "agile": [0, 0, 0]
+  },
+  "damage_stacking_groups": ["Maestría", "Precisión", "Equipo"],
+  "defend_max_attacks": 1,
+  "shield_block_max_per_round": 1,
+  "shield_wall_max_per_round": 2,
+  "cantrip_damage_formula": "dice + floor(PRE / 2) + Power_Rank",
+  "tier_max_rank": {
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5
+  },
+  "rank_bonus_per_rank": 1,
+  "tier_max_rv": {
+    "1": 4,
+    "2": 7,
+    "3": 10,
+    "4": 13,
+    "5": 16
+  },
+  "tier_strike_bonus": {
+    "1": {"extra_dice": 0, "flat": 0},
+    "2": {"extra_dice": 0, "flat": 0},
+    "3": {"extra_dice": 1, "flat": 0},
+    "4": {"extra_dice": 1, "flat": 0},
+    "5": {"extra_dice": 2, "flat": 0}
+  },
+  "attribute_point_buy": {
+    "budget": 8,
+    "min": -1,
+    "max": 4,
+    "max_negatives": 1,
+    "costs": {"-1": -1, "0": 0, "1": 1, "2": 2, "3": 3, "4": 5},
+    "upgrade_levels": [4, 8, 12, 16, 20],
+    "cap_low": 6,
+    "cap_high": 7,
+    "cap_high_level": 12
+  },
+  "pools": {
+    "pool_a_base": 15,
+    "pool_a_per_level": 4,
+    "pool_b_base": 8,
+    "pool_b_per_level": 2,
+    "flaw_pool_b_cap": 4,
+    "feat_costs_affine": {"minor": 2, "standard": 3, "major": 5},
+    "feat_cost_off_archetype_delta": 1,
+    "feat_cost_affine": 3,
+    "feat_cost_general": 3,
+    "feat_cost_off_archetype": 4
+  },
+  "secondary_skills": {
+    "max_rank": 8,
+    "bonus_per_rank": 2,
+    "level_caps": {"1": 1, "3": 2, "5": 3, "8": 4, "11": 5, "14": 6, "17": 7, "20": 8},
+    "rank_step_costs": [1, 1, 2, 2, 3, 3, 4, 4],
+    "dc_table": {"trivial": 10, "routine": 15, "moderate": 20, "hard": 25, "heroic": 30, "legendary": 35}
+  },
+  "breather": {
+    "hp_pct": 0.35,
+    "effort_pct": 0.25,
+    "supply_cost": 1,
+    "threat_counter_delta": 1,
+    "clears_exhaustion": 0,
+    "rounding": "floor"
+  },
+  "rests": {
+    "good_long_hp_pct": 1.0,
+    "good_long_effort_pct": 1.0,
+    "good_long_exhaustion_recovery": 1,
+    "precarious_hp_pct": 0.5,
+    "precarious_effort_pct": 0.5,
+    "precarious_exhaustion_recovery": 0,
+    "precarious_harsh_dc": 16
+  },
+  "exhaustion": {
+    "penalty_steps": [0, 1, 2, 3, 4, 6],
+    "two_action_threshold": 3,
+    "base_max": 5
+  },
+  "economy": {
+    "currency": "Bc",
+    "pilot_tl": 1,
+    "pilot_nm": 3,
+    "mundane_baseline_tl_max": 1,
+    "resale_mult": 0.5,
+    "tl_nm_multipliers": {"-1": 0.5, "0": 1.0, "1": 4.0},
+    "tl_nm_block_delta": 2,
+    "starting_wealth_bc": {
+      "1": 180,
+      "5": 1100,
+      "10": 5500,
+      "15": 18000,
+      "20": 55000
+    }
+  },
+  "tension_dc_by_tier": {
+    "1": 14,
+    "2": 17,
+    "3": 20,
+    "4": 23,
+    "5": 26
+  },
+  "encounter_budgets_4pc": {
+    "easy": 2.5,
+    "standard": 4.0,
+    "hard": 5.5,
+    "boss": 7.0
+  },
+  "adversary_tuning": {
+    "hp_mult_by_tier": {
+      "1": 2.20,
+      "2": 1.40,
+      "3": 1.24,
+      "4": 1.12,
+      "5": 0.89
+    },
+    "boss_hp_mult": 0.80,
+    "atk_mod": 0,
+    "def_mod": 0,
+    "dmg_flat_mod": -1,
+    "dmg_scale": 0.56,
+    "dice_scale": 0.72
+  },
+  "aoe_damage_scale": 0.50,
+  "aoe_uses_half_dr": true,
+  "archetype_tuning": {},
+  "pacing_targets": {
+    "standard_rounds": [5, 9],
+    "boss_rounds": [8, 12],
+    "max_spread_pct": 20.0
+  },
+  "effort_reserve_bonus": {
+    "reserve_1": 4,
+    "reserve_2": 6
+  },
+  "elevation_step": 2,
+  "cover_step": 2,
+  "exposed_step": 2,
+  "flanking_step": 2,
+  "aim_step": 2,
+  "defend_step": 2,
+  "collision_base_die": 6
+}
