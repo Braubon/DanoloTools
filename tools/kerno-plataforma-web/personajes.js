@@ -266,24 +266,35 @@ function computeDerived() {
   let dr = bestArmor ? bestArmor.dr : 0;
   if (origin.id === "drakido" && (!bestArmor || bestArmor.category === "Light" || bestArmor.category === "None")) dr += 1;
 
+  const sizeMod = origin.size === "Large" ? 1 : origin.size === "Small" ? -1 : 0;
+  const firmAttr = Math.floor((attrs.STR + attrs.VIG + 1) / 2);
+  const resAttr = Math.floor((attrs.INT + attrs.PRE + 1) / 2);
   const defense = cfg.base_defense + guardAttr + armorDef + shieldDef + (tier - 1);
-  const firmness = cfg.base_firmness + Math.max(attrs.STR, attrs.VIG) + (tier - 1) + (origin.id === "kolosano" ? 1 : 0);
-  const resolve = cfg.base_resolve + Math.max(attrs.INT, attrs.PRE) + (tier - 1);
+  const firmness = cfg.base_firmness + firmAttr + (tier - 1) + sizeMod;
+  const resolve = cfg.base_resolve + resAttr + (tier - 1);
 
   const maxAttr = Math.max(attrs.DEX, attrs.INT);
   let reactions = cfg.reactions_base;
   cfg.reactions_attr_thresholds.forEach(t => { if (maxAttr >= t) reactions += 1; });
 
-  const breatherHp = Math.ceil(hp * cfg.breather.hp_pct);
-  const breatherEffort = Math.ceil(effort * cfg.breather.effort_pct);
+  const breatherHp = Math.floor(hp * cfg.breather.hp_pct);
+  const breatherEffort = Math.floor(effort * cfg.breather.effort_pct);
   const attuneMax = 2 + tier;
 
   return {
     attrs, tier, hp, effort, defense, firmness, resolve, dr,
-    guardKey, reactions, breatherHp, breatherEffort, attuneMax,
+    guardKey, guardAttr, armorDef, shieldDef, bestArmor, bestShield,
+    firmAttr, resAttr, sizeMod, reactions, breatherHp, breatherEffort, attuneMax,
     rvMax: cfg.tier_max_rv[String(tier)] || 4,
     wealthBc: startingWealthBc(state.level),
-    initBonus: attrs.DEX
+    initBonus: maxAttr,
+    exhLimit: 5 + Math.max(0, attrs.VIG),
+    blockDr: bestShield ? (bestShield.block_dr || 0) : 0,
+    hpBasePart: 22 + 3 * attrs.VIG,
+    hpLevelPart: state.level * (6 + attrs.VIG),
+    hpBonusPart: hp - (22 + 3 * attrs.VIG + state.level * (6 + attrs.VIG)),
+    effortBasePart: cfg.effort_base + cfg.effort_per_level * state.level,
+    effortBonusPart: effort - (cfg.effort_base + cfg.effort_per_level * state.level)
   };
 }
 
@@ -618,7 +629,10 @@ function renderSummaryTab() {
   }).join("");
 
   document.getElementById("summary-content").innerHTML = `
-    ${issues.length ? `<div class="error-banner">${issues.join(" · ")}</div>` : `<div class="pill ok" style="display:inline-block;margin-bottom:12px;">LEGAL</div>`}
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      ${issues.length ? `<div class="error-banner" style="margin:0;flex:1;">${issues.join(" · ")}</div>` : `<div class="pill ok">LEGAL</div>`}
+      <button type="button" class="primary" id="btn-export-sheet-summary">Exportar hoja de personaje (.html)</button>
+    </div>
     <div class="summary-grid">
       <div class="kpi"><div class="kpi-label">Arquetipo / Origen</div><div class="kpi-val" style="font-size:15px;">${arch.name_es} · ${origin.name_es}</div></div>
       <div class="kpi"><div class="kpi-label">PV máx</div><div class="kpi-val">${d.hp}</div></div>
@@ -694,6 +708,7 @@ function bindEvents() {
     a.click();
     URL.revokeObjectURL(a.href);
   });
+  document.getElementById("btn-export-sheet").addEventListener("click", exportCharacterSheetHtml);
   document.getElementById("btn-load").addEventListener("click", () => document.getElementById("file-load").click());
   document.getElementById("file-load").addEventListener("change", e => {
     const file = e.target.files[0];
@@ -777,6 +792,8 @@ function bindEvents() {
     } else if (t.dataset.gearInc) {
       const id = t.dataset.gearInc; state.gear[id] = (state.gear[id] || 0) + 1;
       renderAll();
+    } else if (t.id === "btn-export-sheet-summary") {
+      exportCharacterSheetHtml();
     } else if (t.dataset.power) {
       const id = t.dataset.power;
       state.powers = state.powers.includes(id) ? state.powers.filter(x => x !== id) : [...state.powers, id];
@@ -822,6 +839,436 @@ async function init() {
     banner.classList.remove("hidden");
     banner.innerHTML = `No se pudo leer <code>datos/*.json</code> (${err.message}). Ejecuta <code>iniciar.bat</code> / <code>iniciar.command</code> o <code>python -m http.server 8000</code> desde la carpeta de la herramienta y abre <code>http://localhost:8000/</code>.`;
   }
+}
+
+function escHtml(v) {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fmtSigned(n) {
+  return n >= 0 ? `+${n}` : `${n}`;
+}
+
+function exportCharacterSheetHtml() {
+  const d = computeDerived();
+  const origin = getOrigin();
+  const arch = getArchetype();
+  const attrs = d.attrs;
+  const rank = d.tier - 1;
+  const isCaster = Boolean(arch.is_caster);
+  const aSpent = poolASpent(), aMax = poolABudget();
+  const bSpent = poolBSpent(), bMax = poolBBudget();
+  const bcSpent = gearSpentBc();
+  const attUsed = attunedCount();
+  const sizeEs = origin.size === "Large" ? "Grande" : origin.size === "Small" ? "Pequeño" : "Mediano";
+  const strikeBonus = DATA.config.tier_strike_bonus[String(d.tier)] || { extra_dice: 0, flat: 0 };
+  const atkAttr = arch.primary_attrs && arch.primary_attrs.includes("DEX") && !arch.primary_attrs.includes("STR") ? attrs.DEX : Math.max(attrs.STR, attrs.DEX);
+  const atkTotal = atkAttr + rank;
+  const projTotal = attrs.INT + rank;
+  const potTotal = attrs.PRE + rank;
+
+  // Selected weapons
+  const weapons = (DATA.gear.weapons || []).filter(w => (state.gear[w.id] || 0) > 0);
+  const weaponRows = weapons.slice(0, 5).map(w => {
+    const diceCount = 1 + (strikeBonus.extra_dice || 0);
+    const dmgAttrVal = w.damage_attr === "Rank" ? rank : (attrs[w.damage_attr] ?? 0);
+    const traitsStr = (w.traits || []).join(", ");
+    return `<tr><td>${escHtml(w.name)}${traitsStr ? ` <span class="note">(${escHtml(traitsStr)})</span>` : ""}</td><td>${diceCount}d${w.die}${fmtSigned(dmgAttrVal)}</td><td>${w.range_zones}</td><td>${escHtml(w.crit_effect || "—")}</td></tr>`;
+  });
+  while (weaponRows.length < 3) weaponRows.push(`<tr><td style="height:16px;"></td><td></td><td></td><td></td></tr>`);
+
+  // Powers
+  const powerObjs = state.powers.map(id => DATA.powers.prebuilt_powers.find(p => p.id === id)).filter(Boolean);
+  const powerRows = powerObjs.slice(0, 8).map(p =>
+    `<tr><td>${escHtml(p.name)}</td><td>${p.actions}</td><td>${p.rv}</td><td>${p.effort_cost}</td><td>${escHtml(p.target)}</td><td>${escHtml(p.effect)}</td></tr>`
+  );
+  while (powerRows.length < 5) powerRows.push(`<tr><td style="height:16px;"></td><td></td><td></td><td></td><td></td><td></td></tr>`);
+
+  // Feats (Pool A)
+  const featObjs = Object.entries(state.feats).filter(([, c]) => c > 0).map(([id, c]) => {
+    const f = DATA.feats.pool_a_feats.find(x => x.id === id);
+    if (!f) return null;
+    const ci = featEffectiveCost(f);
+    return { f, c, ci };
+  }).filter(Boolean);
+  const featRows = featObjs.map(({ f, c, ci }) =>
+    `<tr><td>${escHtml(f.name)}${c > 1 ? ` ×${c}` : ""}</td><td>${ci.cost * c}${ci.overcost ? "*" : ""}</td><td>${escHtml(f.effect)}</td></tr>`
+  );
+  while (featRows.length < 9) featRows.push(`<tr><td style="height:16px;"></td><td></td><td></td></tr>`);
+
+  // Bonus log rows (origin + armor/shield)
+  const bonusRows = [];
+  if (origin.traits && origin.traits.length) {
+    origin.traits.forEach(tr => bonusRows.push(`<tr><td>Origen</td><td>—</td><td>${escHtml(tr.name)}: ${escHtml(tr.effect)}</td></tr>`));
+  }
+  if (d.bestArmor) bonusRows.push(`<tr><td>Def/RD</td><td>+${d.bestArmor.def_bonus}/RD ${d.bestArmor.dr}</td><td>${escHtml(d.bestArmor.name)}</td></tr>`);
+  if (d.bestShield) bonusRows.push(`<tr><td>Def/Bloq</td><td>+${d.bestShield.def_bonus}/${d.bestShield.block_dr}</td><td>${escHtml(d.bestShield.name)}</td></tr>`);
+  while (bonusRows.length < 5) bonusRows.push(`<tr><td style="height:16px;"></td><td></td><td></td></tr>`);
+
+  // Skills (2 columns matching physical sheet)
+  const skillsList = (DATA.feats.skills || DATA.feats.core_skills || []);
+  const half = Math.ceil(skillsList.length / 2);
+  const skillRowHtml = (sk) => {
+    if (!sk) return `<td></td><td></td><td></td>`;
+    const r = state.skills[sk] || 0;
+    return `<td>${escHtml(sk)}</td><td>${r > 0 ? `R${r}` : ""}</td><td>${r > 0 ? `+${r * 2}` : ""}</td>`;
+  };
+  const skillTableRows = [];
+  for (let i = 0; i < half; i++) {
+    skillTableRows.push(`<tr>${skillRowHtml(skillsList[i])}${skillRowHtml(skillsList[i + half])}</tr>`);
+  }
+
+  // Flaws & Utilities
+  const flawNames = state.flaws.map(id => {
+    const fl = (DATA.feats.flaws || []).find(x => x.id === id);
+    return fl ? `${fl.name} (+${fl.pool_b_bonus}B)` : null;
+  }).filter(Boolean);
+  const utilNames = Object.entries(state.poolBUtilities).filter(([, c]) => c > 0).map(([id, c]) => {
+    const u = (DATA.feats.pool_b_utilities || []).find(x => x.id === id);
+    return u ? `${u.name}${c > 1 ? ` ×${c}` : ""} (${u.cost * c}B)` : null;
+  }).filter(Boolean);
+
+  // 11 Gear Slots mapping
+  const slotMap = {
+    Armor: "", "Main Hand": "", "Off Hand": "", Head: "",
+    Neck: "", Cloak: "", Hands: "", Belt: "",
+    "Ring 1": "", "Ring 2": "", Feet: ""
+  };
+  const slotAtt = {};
+  if (d.bestArmor) slotMap.Armor = d.bestArmor.name;
+  if (weapons[0]) slotMap["Main Hand"] = weapons[0].name;
+  if (d.bestShield) slotMap["Off Hand"] = d.bestShield.name;
+  else if (weapons[1]) slotMap["Off Hand"] = weapons[1].name;
+  (DATA.gear.magic_items || []).forEach(mi => {
+    if ((state.gear[mi.id] || 0) <= 0) return;
+    if (mi.slot && slotMap[mi.slot] !== undefined) {
+      slotMap[mi.slot] = slotMap[mi.slot] ? `${slotMap[mi.slot]}, ${mi.name}` : mi.name;
+      if (mi.attune) slotAtt[mi.slot] = true;
+    }
+  });
+  const consumables = (DATA.gear.consumables || []).filter(c => (state.gear[c.id] || 0) > 0)
+    .map(c => `${c.name} ×${state.gear[c.id]}`).join(", ");
+  const sq = (checked) => `<span class="sq">${checked ? "✓" : ""}</span>`;
+  const effortBoxes = Array.from({ length: Math.max(20, d.effort) }, () => `<span class="sq"></span>`).join("");
+
+  const sheetHtml = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Kerno TTRPG — ${escHtml(state.name || "Personaje")} (Nv ${state.level})</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #111827; background: #f3f4f6; margin: 0; padding: 12px; font-size: 11px; line-height: 1.25; }
+  .page { background: #ffffff; max-width: 190mm; margin: 0 auto 14px auto; padding: 8mm; border: 1.5px solid #1e3a5f; box-shadow: 0 2px 6px rgba(0,0,0,0.08); page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  @media print { body { background: #fff; padding: 0; } .page { box-shadow: none; margin: 0; border: none; max-width: 100%; padding: 0; } .no-print { display: none !important; } }
+  .print-bar { max-width: 190mm; margin: 0 auto 10px auto; text-align: right; }
+  .print-bar button { background: #1e3a5f; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2.5px solid #1e3a5f; padding-bottom: 4px; margin-bottom: 8px; }
+  header h1 { margin: 0; font-size: 20px; color: #1e3a5f; letter-spacing: 0.5px; }
+  header .sub { font-size: 10px; color: #475569; font-weight: 600; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 7px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 7px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 7px; }
+  .box { border: 1px solid #64748b; border-radius: 3px; padding: 4px 6px; background: #fff; }
+  .box h2 { margin: 0 0 4px 0; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.4px; color: #1e3a5f; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+  .field-label { font-size: 8px; color: #475569; text-transform: uppercase; font-weight: 700; display: block; }
+  .line { border-bottom: 1px solid #94a3b8; min-height: 15px; width: 100%; font-weight: 700; font-size: 10.5px; padding-top: 1px; }
+  .attr-card { border: 1.5px solid #1e3a5f; border-radius: 4px; text-align: center; padding: 4px; }
+  .attr-card .name { font-weight: 700; font-size: 10px; color: #1e3a5f; }
+  .attr-card .total-box { border: 2px solid #1e3a5f; background: #eff6ff; height: 24px; line-height: 20px; margin: 3px auto; width: 46px; border-radius: 3px; font-weight: 800; font-size: 13px; color: #0f172a; }
+  .attr-card .hint { font-size: 7.5px; color: #475569; }
+  .formula-row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-top: 3px; }
+  .term { border: 1px solid #94a3b8; border-radius: 2px; text-align: center; min-width: 26px; padding: 2px 3px; }
+  .term .t-lbl { font-size: 6.4px; color: #475569; display: block; text-transform: uppercase; }
+  .term .t-val { height: 13px; font-weight: 700; font-size: 10.5px; }
+  .op { font-weight: 700; color: #334155; font-size: 10px; }
+  .total-pill { border: 2px solid #b45309; background: #fef3c7; border-radius: 3px; min-width: 36px; text-align: center; padding: 2px 3px; margin-left: auto; }
+  .total-pill .t-lbl { font-size: 6.5px; font-weight: 700; color: #92400e; display: block; }
+  .total-pill .t-val { height: 15px; font-size: 12px; font-weight: 800; }
+  .crit-pill { border: 1.5px solid #991b1b; background: #fef2f2; border-radius: 3px; min-width: 34px; text-align: center; padding: 2px 3px; }
+  .crit-pill .t-lbl { font-size: 6.2px; font-weight: 700; color: #991b1b; display: block; }
+  .crit-pill .t-val { height: 15px; font-size: 11px; font-weight: 800; }
+  .sit-bar { display: grid; grid-template-columns: repeat(13, 1fr); border: 1.5px solid #1e3a5f; border-radius: 3px; overflow: hidden; text-align: center; font-size: 8px; font-weight: 700; margin-bottom: 7px; }
+  .sit-bar div { padding: 3px 1px; border-right: 1px solid #cbd5e1; }
+  .sit-bar .neg { background: #fee2e2; color: #991b1b; }
+  .sit-bar .zero { background: #e2e8f0; color: #0f172a; }
+  .sit-bar .pos { background: #dcfce7; color: #166534; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.6px; }
+  th, td { border: 1px solid #94a3b8; padding: 2px 3px; text-align: left; vertical-align: top; }
+  th { background: #1e3a5f; color: #fff; font-size: 7.8px; }
+  .check-row { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .sq { width: 12px; height: 12px; border: 1px solid #475569; display: inline-block; text-align: center; font-size: 8px; line-height: 10px; font-weight: 700; }
+  .note { font-size: 7.4px; color: #475569; margin-top: 2px; }
+  .exh-table td { text-align: center; font-size: 7.6px; padding: 2px; }
+</style>
+</head>
+<body>
+<div class="print-bar no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+
+<div class="page">
+  <header>
+    <h1>KERNO TTRPG — Hoja de Jugador</h1>
+    <div class="sub">MOTOR 1d30 · GRADOS ±15 · RONDAS 10 s (IN-GAME) · BILANCOS (Bc)</div>
+  </header>
+
+  <div class="grid-4">
+    <div class="box"><span class="field-label">Nombre del Personaje</span><div class="line">${escHtml(state.name || "Personaje")}</div></div>
+    <div class="box"><span class="field-label">Origen (Coste A/B) · Tamaño</span><div class="line">${escHtml(origin.name_es)} (${origin.cost_a}A/${origin.cost_b}B) · ${sizeEs}</div></div>
+    <div class="box"><span class="field-label">Arquetipo</span><div class="line">${escHtml(arch.name_es)}</div><div class="note" style="margin-top:3px;"><strong>Disc. Principal:</strong> ${sq(!isCaster)} Armas &nbsp; ${sq(isCaster)} Poderes</div></div>
+    <div class="box"><span class="field-label">Nivel · Escalón (1–5) · Rango Comb.</span><div class="line">Nv ${state.level} · E${d.tier} · +${rank}</div></div>
+  </div>
+
+  <div class="grid-5">
+    <div class="attr-card"><div class="name">FUERZA (FUE)</div><div class="total-box">${fmtSigned(attrs.STR)}</div><div class="hint">CC · Bloqueo · Firmeza</div></div>
+    <div class="attr-card"><div class="name">DESTREZA (DES)</div><div class="total-box">${fmtSigned(attrs.DEX)}</div><div class="hint">Dist. · Esquiva · Init/Rxn</div></div>
+    <div class="attr-card"><div class="name">VIGOR (VIG)</div><div class="total-box">${fmtSigned(attrs.VIG)}</div><div class="hint">PV · Firmeza · Agotam.</div></div>
+    <div class="attr-card"><div class="name">INTELECTO (INT)</div><div class="total-box">${fmtSigned(attrs.INT)}</div><div class="hint">Proyectar · Temple · Bolsa B</div></div>
+    <div class="attr-card"><div class="name">PRESENCIA (PRE)</div><div class="total-box">${fmtSigned(attrs.PRE)}</div><div class="hint">Potencia · Temple · Moral</div></div>
+  </div>
+
+  <div class="field-label" style="margin-bottom:2px;">Dado Situacional (Ventaja 1–6 / Desventaja 1–6 se cancelan peldaño a peldaño · máx. 1 dado · 1d2 = impar/par)</div>
+  <div class="sit-bar">
+    <div class="neg">Desv. 6<br/>(−1d12)</div><div class="neg">Desv. 5<br/>(−1d10)</div><div class="neg">Desv. 4<br/>(−1d8)</div><div class="neg">Desv. 3<br/>(−1d6)</div><div class="neg">Desv. 2<br/>(−1d4)</div><div class="neg">Desv. 1<br/>(−1d2)</div>
+    <div class="zero">0</div>
+    <div class="pos">Vent. 1<br/>(+1d2)</div><div class="pos">Vent. 2<br/>(+1d4)</div><div class="pos">Vent. 3<br/>(+1d6)</div><div class="pos">Vent. 4<br/>(+1d8)</div><div class="pos">Vent. 5<br/>(+1d10)</div><div class="pos">Vent. 6<br/>(+1d12)</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="box">
+      <h2>Defensa (Armas y apuntados)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">Base</span><div class="t-val">14</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Guardia</span><div class="t-val">${d.guardAttr}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Arm.</span><div class="t-val">${d.armorDef}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Esc.</span><div class="t-val">${d.shieldDef}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">DEF</span><div class="t-val">${d.defense}</div></div>
+        <div class="crit-pill"><span class="t-lbl">CRÍT+15</span><div class="t-val">${d.defense + 15}</div></div>
+      </div>
+      <div class="note">Guardia: ${d.guardKey === "INT" ? "INT" : "DES"} según armadura.</div>
+    </div>
+    <div class="box">
+      <h2>Firmeza (Maniobras físicas)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">Base</span><div class="t-val">14</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">⌊(F+V+1)/2⌋</span><div class="t-val">${d.firmAttr}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Tam.</span><div class="t-val">${d.sizeMod}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">FIRM</span><div class="t-val">${d.firmness}</div></div>
+        <div class="crit-pill"><span class="t-lbl">CRÍT+15</span><div class="t-val">${d.firmness + 15}</div></div>
+      </div>
+      <div class="note">Tamaño: Pequeño −1 · Mediano 0 · Grande +1.</div>
+    </div>
+    <div class="box">
+      <h2>Temple (Mental / Miedo / Magia)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">Base</span><div class="t-val">14</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">⌊(I+P+1)/2⌋</span><div class="t-val">${d.resAttr}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">TEMP</span><div class="t-val">${d.resolve}</div></div>
+        <div class="crit-pill"><span class="t-lbl">CRÍT+15</span><div class="t-val">${d.resolve + 15}</div></div>
+      </div>
+      <div class="note">Daño mental ignora RD de armadura.</div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="box">
+      <h2>Puntos de Vida (PV)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">22+[3×V]</span><div class="t-val">${d.hpBasePart}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Nv×(6+V)</span><div class="t-val">${d.hpLevelPart}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bonos</span><div class="t-val">${d.hpBonusPart}</div></div>
+        <div class="total-pill"><span class="t-lbl">MÁX PV</span><div class="t-val">${d.hp}</div></div>
+      </div>
+      <div class="formula-row" style="margin-top:4px;">
+        <div class="term" style="flex:1;"><span class="t-lbl">PV Actuales</span><div class="t-val">${d.hp}</div></div>
+        <div class="term"><span class="t-lbl">RD Arm.</span><div class="t-val">${d.dr}</div></div>
+        <div class="term"><span class="t-lbl">Bloqueo</span><div class="t-val">${d.blockDr}</div></div>
+      </div>
+      <div class="note">Moribundo (0 PV): 1d30+VIG vs CD 15 · Estabilizar: Medicina CD 15 · Marcas: <span class="sq"></span> <span class="sq"></span> <span class="sq"></span></div>
+    </div>
+    <div class="box">
+      <h2>Esfuerzo (= Maná en Fantasía)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">6+Nv</span><div class="t-val">${d.effortBasePart}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bonos</span><div class="t-val">${d.effortBonusPart}</div></div>
+        <div class="total-pill"><span class="t-lbl">MÁX ESF</span><div class="t-val">${d.effort}</div></div>
+      </div>
+      <div class="check-row">${effortBoxes}</div>
+      <div class="note">Actual: ${d.effort} | A 0 Esf: armas, maniobras y Trucos siguen activos.</div>
+    </div>
+    <div class="box">
+      <h2>Iniciativa · Reacciones · Respiro</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">DES/INT</span><div class="t-val">${d.initBonus}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">INIT</span><div class="t-val">${fmtSigned(d.initBonus)}</div></div>
+        <div class="term" style="margin-left:4px;"><span class="t-lbl">Rxn</span><div class="t-val">${d.reactions}</div></div>
+      </div>
+      <div class="formula-row" style="margin-top:4px;">
+        <div class="term" style="flex:1;"><span class="t-lbl">Respiro +⌊35% PV⌋</span><div class="t-val">+${d.breatherHp}</div></div>
+        <div class="term" style="flex:1;"><span class="t-lbl">+⌊25% Esf⌋</span><div class="t-val">+${d.breatherEffort}</div></div>
+      </div>
+      <div class="note">Bloqueo: máx. 1/ronda (2 Muro) · Defenderse: Desv. 2 al próx. ataque.</div>
+    </div>
+  </div>
+
+  <div class="box" style="margin-bottom:7px;">
+    <h2>Sobreesfuerzo y Agotamiento (Límite = 5 + máx(0, VIG): ${d.exhLimit} · Máx. 1 nivel recuperado por día)</h2>
+    <table class="exh-table">
+      <tr><th>I</th><th>II</th><th>III</th><th>IV</th><th>V</th><th>VI+</th></tr>
+      <tr>
+        <td><span class="sq"></span> Desv. 1 todo</td>
+        <td><span class="sq"></span> Desv. 2 todo</td>
+        <td><span class="sq"></span> Desv. 3 y máx. 2 Acc.</td>
+        <td><span class="sq"></span> Desv. 4 y máx. 2 Acc.</td>
+        <td><span class="sq"></span> Desv. 6 y máx. 2 Acc.</td>
+        <td><span class="sq"></span> Inconsciente al límite</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="box">
+      <h2>Ataques con Arma (PAM plana: 2.º −7 / −5 Ágil · 3.º −14 / −10 Ágil · Crít: +máx. dado)</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">Atrib.</span><div class="t-val">${atkAttr}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">ATAQUE</span><div class="t-val">${fmtSigned(atkTotal)}</div></div>
+      </div>
+      <table style="margin-top:4px;">
+        <tr><th>Arma / Rasgos</th><th>Daño</th><th>Alc.</th><th>Efecto Crítico</th></tr>
+        ${weaponRows.join("")}
+      </table>
+      <div class="note">Grupos daño: <strong>[Maestría]</strong> + <strong>[Precisión (1.er atq.)]</strong> + <strong>[Equipo]</strong>.</div>
+    </div>
+    <div class="box">
+      <h2>Proyección y Potencia de Poderes</h2>
+      <div class="formula-row">
+        <div class="term"><span class="t-lbl">INT</span><div class="t-val">${attrs.INT}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">PROYEC.</span><div class="t-val">${fmtSigned(projTotal)}</div></div>
+      </div>
+      <div class="formula-row" style="margin-top:4px;">
+        <div class="term"><span class="t-lbl">PRE</span><div class="t-val">${attrs.PRE}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Rango</span><div class="t-val">${rank}</div></div><span class="op">+</span>
+        <div class="term"><span class="t-lbl">Bono</span><div class="t-val">0</div></div>
+        <div class="total-pill"><span class="t-lbl">POTENCIA</span><div class="t-val">${fmtSigned(potTotal)}</div></div>
+      </div>
+      <div class="note">AoE opcional: ⌊total/2⌋. Redondeo siempre abajo.</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:0;">
+    <div class="box">
+      <h2>Poderes y Técnicas (Trucos = 0 Esf.)</h2>
+      <table>
+        <tr><th style="width:24%;">Nombre</th><th>Acc.</th><th>RV</th><th>Esf.</th><th>Obj.</th><th>Efecto</th></tr>
+        ${powerRows.join("")}
+      </table>
+    </div>
+    <div class="box">
+      <h2>Registro de Bonos (Origen: dotes, origen, equipo)</h2>
+      <table>
+        <tr><th style="width:22%;">Estadística</th><th style="width:18%;">Bono</th><th>Origen exacto</th></tr>
+        ${bonusRows.join("")}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <header>
+    <h1>KERNO TTRPG — Reverso de Ficha</h1>
+    <div class="sub">BOLSAS ESTANCAS A / B · 11 HUECOS · BILANCOS (Bc) · MÓDULOS</div>
+  </header>
+
+  <div class="grid-2">
+    <div class="box">
+      <h2>Bolsa A — Tot: ${aMax} / Gast: ${aSpent} / Res: ${aMax - aSpent}</h2>
+      <div class="note">Menor 2 · Estándar 3 · Mayor 5 (* = +1 otro arquetipo).</div>
+      <table style="margin-top:4px;">
+        <tr><th style="width:30%;">Dote / Rasgo</th><th style="width:12%;">Coste</th><th>Resumen</th></tr>
+        ${featRows.join("")}
+      </table>
+    </div>
+    <div class="box">
+      <h2>Bolsa B — ${bSpent}/${bMax} · Res: ${bMax - bSpent}</h2>
+      <div class="note">Competencias R1–R8 (+2 por rango). Costes peldaño: 1,1,2,2,3,3,4,4.</div>
+      <table style="margin-top:4px;">
+        <tr><th>Competencia</th><th>R</th><th>Tot.</th><th>Competencia</th><th>R</th><th>Tot.</th></tr>
+        ${skillTableRows.join("")}
+      </table>
+      <div style="margin-top:4px;">
+        <span class="field-label">Defectos (solo Bolsa B, máx. +4) y Utilidades</span>
+        <div class="line">${escHtml([...flawNames, ...utilNames].join(" · "))}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box" style="margin-bottom:7px;">
+    <h2>11 Huecos de Equipo · Vinculación Máx. (2 + Escalón): ${attUsed} / ${d.attuneMax} · Bilancos (Bc): ${bcSpent} / ${d.wealthBc}</h2>
+    <div class="grid-3" style="margin-bottom:0;">
+      <table>
+        <tr><th>Hueco</th><th>Objeto / Runa</th><th>Vinc.</th></tr>
+        <tr><td>Armadura</td><td>${escHtml(slotMap.Armor)}</td><td>${sq(slotAtt.Armor)}</td></tr>
+        <tr><td>Mano Princ.</td><td>${escHtml(slotMap["Main Hand"])}</td><td>${sq(slotAtt["Main Hand"])}</td></tr>
+        <tr><td>Mano Sec.</td><td>${escHtml(slotMap["Off Hand"])}</td><td>${sq(slotAtt["Off Hand"])}</td></tr>
+        <tr><td>Cabeza</td><td>${escHtml(slotMap.Head)}</td><td>${sq(slotAtt.Head)}</td></tr>
+      </table>
+      <table>
+        <tr><th>Hueco</th><th>Objeto / Runa</th><th>Vinc.</th></tr>
+        <tr><td>Cuello</td><td>${escHtml(slotMap.Neck)}</td><td>${sq(slotAtt.Neck)}</td></tr>
+        <tr><td>Capa</td><td>${escHtml(slotMap.Cloak)}</td><td>${sq(slotAtt.Cloak)}</td></tr>
+        <tr><td>Manos</td><td>${escHtml(slotMap.Hands)}</td><td>${sq(slotAtt.Hands)}</td></tr>
+        <tr><td>Cinturón</td><td>${escHtml(slotMap.Belt)}</td><td>${sq(slotAtt.Belt)}</td></tr>
+      </table>
+      <table>
+        <tr><th>Hueco</th><th>Objeto / Runa</th><th>Vinc.</th></tr>
+        <tr><td>Anillo 1</td><td>${escHtml(slotMap["Ring 1"])}</td><td>${sq(slotAtt["Ring 1"])}</td></tr>
+        <tr><td>Anillo 2</td><td>${escHtml(slotMap["Ring 2"])}</td><td>${sq(slotAtt["Ring 2"])}</td></tr>
+        <tr><td>Pies</td><td>${escHtml(slotMap.Feet)}</td><td>${sq(slotAtt.Feet)}</td></tr>
+        <tr><td>Suministros</td><td>${escHtml(consumables || "—")}</td><td>—</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="box">
+      <h2>Módulos Opcionales (Activar si aplica en mesa)</h2>
+      <div class="note"><strong>Heridas Graves (Mód. 1):</strong> Crít. ≥${Math.ceil(d.hp * 0.2)} PV (20%) o caer a 0 PV.</div>
+      <div class="line"></div>
+      <div class="note" style="margin-top:4px;"><strong>Carga en Bultos (Mód. 2):</strong> Máx = 8 + máx(0, FUE) + Tam. = <strong>${8 + Math.max(0, attrs.STR) + d.sizeMod}</strong> · Actual: <strong>____</strong></div>
+      <div class="note"><strong>Acompañante (Mód. 3/4):</strong> PV: ____ · Def(Crít)/Firm/Temp: ____/____/____</div>
+      <div class="line"></div>
+    </div>
+    <div class="box">
+      <h2>Contadores de Tensión y Notas de Referencia</h2>
+      <div class="note"><strong>Progreso:</strong> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> &nbsp; <strong>Amenaza:</strong> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span> <span class="sq"></span></div>
+      <div class="note" style="margin-top:3px;"><strong>CD Secundarias:</strong> 10 Triv · 15 Rut · 20 Mod · 25 Dif · 30 Her · 35 Leg</div>
+      <div class="note"><strong>TL/NM:</strong> Δ≤−1 (×0,5) · Δ=0 (×1) · Δ=+1 (×4) · Δ≥+2 (bloq.) · Reventa ×0,5</div>
+      <div class="note"><strong>Orden Ronda (10 s in-game):</strong> Fase Rápida → Fase Enemiga → Fase Lenta · Tensión: Crít. +2 / Pifia +2</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`;
+
+  const blob = new Blob([sheetHtml], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `hoja_${(state.name || "personaje").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_nv${state.level}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 init();

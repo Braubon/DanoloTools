@@ -4,7 +4,9 @@
 **Language:** Internal code, prompts, and technical specs in English; **user-facing UI labels strictly in Spanish** following `spec/glosario.md`.
 
 ## Source of Truth
-- Read **exclusively** from `datos/*.json` (moved from `spec/datos/`). Never duplicate, hardcode, or fork catalog entries (origins, archetypes, feats, equipment, powers, balance config, adversaries, modules) inside HTML/JS.
+- Canonical database lives exclusively in root `datos/*.json` (moved from `spec/datos/`). Never duplicate, hardcode, or fork catalog entries inside HTML/JS.
+- In web code, fetch JSON using root-relative `datos/*.json` paths so the app runs cleanly when deployed from a flattened web bundle (`kerno-plataforma-web/`).
+- Every exported `.zip` bundle (`kerno-plataforma-web.zip`) must place `web/*` at `kerno-plataforma-web/`, include `meta.json` (`name`, `desc`), copy `datos/*.json` to `kerno-plataforma-web/datos/`, keep `iniciar.bat` and `iniciar.command` (`LF`, `0755`) serving the bundle root on `http://localhost:8000/index.html`, and omit `__MACOSX`/`.DS_Store`.
 - Every section and tool in `web/` is registered in a modular launcher grid that **auto-scales** as new tools are added.
 
 ## Mandatory Web Design Rules (Author Directives)

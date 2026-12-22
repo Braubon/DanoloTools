@@ -1,5 +1,6 @@
 /* Kerno TTRPG — Minimalist Digital Platform Styles */
 :root {
+  color-scheme: dark;
   --bg: #0f1115;
   --surface: #171a21;
   --surface-2: #1f242e;
@@ -38,6 +39,14 @@ button, input, select {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 10px;
+}
+select option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+input:focus, select:focus, button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }
 button {
   cursor: pointer;
@@ -120,6 +129,7 @@ button.icon-btn {
   top: 0;
   z-index: 50;
   background: rgba(15, 17, 21, 0.96);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -155,6 +165,9 @@ button.icon-btn {
   gap: 8px;
 }
 .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--mono);
   font-size: 12px;
   padding: 4px 8px;
@@ -163,6 +176,7 @@ button.icon-btn {
   border-radius: 6px;
   white-space: nowrap;
 }
+.pill input:focus { outline: none; }
 .pill strong { color: #fff; }
 .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
 .pill.warn { border-color: rgba(245, 158, 11, 0.55); color: var(--overcost); }
@@ -249,6 +263,7 @@ button.icon-btn {
   gap: 14px;
 }
 .card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -296,7 +311,7 @@ button.icon-btn {
 }
 .item-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
@@ -305,6 +320,7 @@ button.icon-btn {
   border-radius: var(--radius);
   transition: opacity 0.15s, border-color 0.15s;
 }
+.item-row > div:first-child { min-width: 0; }
 .item-row.selected {
   border-color: var(--accent);
   background: rgba(79, 140, 255, 0.07);
@@ -326,6 +342,7 @@ button.icon-btn {
   font-size: 12px;
   color: var(--muted);
   margin-top: 3px;
+  overflow-wrap: anywhere;
 }
 .tag {
   font-family: var(--mono);
