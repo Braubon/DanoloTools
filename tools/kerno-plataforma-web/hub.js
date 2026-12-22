@@ -1,6 +1,6 @@
 /* Auto-scaling section registry. Add new entries here to grow the hub. */
 const KERNO_SECTIONS = [
-  { id: "personajes", label: "Generador de Personajes", href: "personajes.html", active: true }
+  { id: "personajes", label: "Generador de Personajes", href: "personajes/index.html", active: true }
 ];
 
 const grid = document.getElementById("hub-grid");

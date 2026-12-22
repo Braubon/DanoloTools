@@ -811,12 +811,12 @@ function syncHeaderInputs() {
 
 async function init() {
   const files = {
-    config: "datos/config_balance.json",
-    archetypes: "datos/arquetipos.json",
-    origins: "datos/origenes.json",
-    feats: "datos/dotes.json",
-    gear: "datos/equipo.json",
-    powers: "datos/poderes.json"
+    config: "../datos/config_balance.json",
+    archetypes: "../datos/arquetipos.json",
+    origins: "../datos/origenes.json",
+    feats: "../datos/dotes.json",
+    gear: "../datos/equipo.json",
+    powers: "../datos/poderes.json"
   };
   try {
     const entries = await Promise.all(Object.entries(files).map(async ([k, url]) => {
@@ -837,7 +837,7 @@ async function init() {
   } catch (err) {
     const banner = document.getElementById("load-error");
     banner.classList.remove("hidden");
-    banner.innerHTML = `No se pudo leer <code>datos/*.json</code> (${err.message}). Ejecuta <code>iniciar.bat</code> / <code>iniciar.command</code> o <code>python -m http.server 8000</code> desde la carpeta de la herramienta y abre <code>http://localhost:8000/</code>.`;
+    banner.innerHTML = `No se pudo leer <code>../datos/*.json</code> (${err.message}). Ejecuta <code>iniciar.bat</code> / <code>iniciar.command</code> o <code>python -m http.server 8000</code> desde la carpeta de la herramienta y abre <code>http://localhost:8000/</code>.`;
   }
 }
 
