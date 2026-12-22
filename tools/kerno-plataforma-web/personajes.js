@@ -91,7 +91,7 @@ function getArchetype() {
 }
 
 function isFeatAffine(feat) {
-  return !feat.archetypes || feat.archetypes.length === 0 || feat.archetypes.includes(state.archetype);
+  return !feat.archetypes || feat.archetypes.length === 0 || feat.archetypes.includes("all") || feat.archetypes.includes(state.archetype);
 }
 
 function featEffectiveCost(feat) {
@@ -220,8 +220,10 @@ function checkFeatEligibility(feat) {
   if (feat.prerequisites && !evalPrereq(feat.prerequisites, attrs)) reasons.push(feat.prerequisites);
   if (!feat.repeatable && picks >= 1) reasons.push("Ya elegida");
   if (feat.max_picks && picks >= feat.max_picks) reasons.push(`Máx ${feat.max_picks}`);
-  // D-56 1/Tier cap for Iron Vitality (feat_toughness)
-  if (feat.id === "feat_toughness" && picks >= tier) reasons.push(`1/Escalón (${tier})`);
+  // D-56 / Core 8.1 1/Tier cap for Iron Vitality, Effort Reserve I & II
+  if ((feat.id === "feat_toughness" || feat.id === "feat_reserve_1" || feat.id === "feat_reserve_2") && picks >= tier) {
+    reasons.push(`1/Escalón (${tier})`);
+  }
 
   const { cost } = featEffectiveCost(feat);
   const remA = poolABudget() - poolASpent();
@@ -548,16 +550,107 @@ function renderGearTab() {
   }).join("");
 }
 
+function getPowerSlotPools() {
+  const tier = tierForLevel(state.level);
+  const tierMaxRv = DATA.config.tier_max_rv[String(tier)] || 4;
+  const pools = [];
+
+  // Origin: Gnome Arcane Curiosity (+1 Cantrip RV <= 1)
+  if (state.origin === "gnome") {
+    pools.push({ id: "origin_gnome", label: "Trucos (Gnomo)", min_rv: 0, max_rv: 1, cap: 1, used: 0 });
+  }
+
+  // Feats with pack definitions or cantrip bonus
+  Object.entries(state.feats).forEach(([id, count]) => {
+    if (count <= 0) return;
+    const f = DATA.feats.pool_a_feats.find(x => x.id === id);
+    if (!f) return;
+    if (f.id === "feat_sig_wizard_formulas") {
+      pools.push({ id: f.id, label: "Trucos (Fórmulas)", min_rv: 0, max_rv: 1, cap: count, used: 0 });
+    } else if (f.pack) {
+      const effMax = Math.min(f.pack.max_rv, tierMaxRv);
+      if (f.pack.min_rv <= effMax) {
+        const shortLabel = f.name
+          .replace("Power Pack", "")
+          .replace("Greater ", "+")
+          .replace("Cantrip Pack", "Trucos")
+          .replace("Potent Power", "Potente")
+          .replace("Apex Power", "Ápice")
+          .trim() || f.name;
+        pools.push({
+          id: f.id,
+          label: `${shortLabel} (RV ${f.pack.min_rv}–${effMax})`,
+          min_rv: f.pack.min_rv,
+          max_rv: effMax,
+          cap: f.pack.count * count,
+          used: 0
+        });
+      }
+    }
+  });
+
+  // Sort narrowest RV range first for optimal slot packing
+  pools.sort((a, b) => (a.max_rv - a.min_rv) - (b.max_rv - b.min_rv) || a.min_rv - b.min_rv);
+  return { pools, tierMaxRv };
+}
+
+function evaluatePowerSlots() {
+  const { pools, tierMaxRv } = getPowerSlotPools();
+  const powerMap = new Map((DATA.powers.prebuilt_powers || []).map(p => [p.id, p]));
+  const selected = state.powers.map(id => powerMap.get(id)).filter(Boolean);
+
+  // Assign highest-RV / most constrained selected powers first
+  const unassigned = [];
+  const assignedIds = new Set();
+  const sortedSel = [...selected].sort((a, b) => b.rv - a.rv);
+  sortedSel.forEach(p => {
+    const slot = pools.find(pl => pl.used < pl.cap && p.rv >= pl.min_rv && p.rv <= pl.max_rv);
+    if (slot) {
+      slot.used += 1;
+      assignedIds.add(p.id);
+    } else {
+      unassigned.push(p);
+    }
+  });
+
+  const canPickRv = (rv) => {
+    if (rv > tierMaxRv) return { ok: false, reason: `RV > ${tierMaxRv}` };
+    const slot = pools.find(pl => pl.used < pl.cap && rv >= pl.min_rv && rv <= pl.max_rv);
+    if (!slot) {
+      return { ok: false, reason: pools.length === 0 ? "Sin dote de poder" : `Sin cupo RV ${rv}` };
+    }
+    return { ok: true, reason: "" };
+  };
+
+  return { pools, tierMaxRv, unassigned, assignedIds, canPickRv };
+}
+
 function renderPowersTab() {
   const d = computeDerived();
+  const arch = getArchetype();
   const q = ui.powerSearch.trim().toLowerCase();
+  const slotInfo = evaluatePowerSlots();
   document.getElementById("rv-cap-pill").textContent = `RV máx ${d.rvMax}`;
 
+  const slotsBar = document.getElementById("power-slots-bar");
+  if (slotsBar) {
+    if (slotInfo.pools.length === 0) {
+      slotsBar.innerHTML = `<span class="pill warn">Cupos: 0 (elige dote Pack)</span>`;
+    } else {
+      slotsBar.innerHTML = slotInfo.pools.map(pl => {
+        const cls = pl.used >= pl.cap ? "warn" : "ok";
+        return `<span class="pill ${cls}">${pl.label}: <strong>${pl.used}/${pl.cap}</strong></span>`;
+      }).join("");
+    }
+  }
+
+  const starterSet = new Set(arch.starter_powers || []);
   const list = (DATA.powers.prebuilt_powers || []).map(p => {
     const selected = state.powers.includes(p.id);
-    const sameArch = p.archetype === state.archetype;
-    const eligible = p.rv <= d.rvMax;
-    return { p, selected, sameArch, eligible };
+    const sameArch = p.archetype === state.archetype || starterSet.has(p.id);
+    const pick = selected ? { ok: true, reason: "" } : slotInfo.canPickRv(p.rv);
+    const overflow = selected && !slotInfo.assignedIds.has(p.id);
+    return { p, selected, sameArch, eligible: pick.ok, reason: pick.reason, overflow };
   }).filter(({ p, selected, sameArch }) => {
     if (ui.powerFilter === "archetype" && !sameArch) return false;
     if (ui.powerFilter === "selected" && !selected) return false;
@@ -573,7 +666,7 @@ function renderPowersTab() {
     return a.p.rv - b.p.rv;
   });
 
-  document.getElementById("power-list").innerHTML = list.map(({ p, selected, sameArch, eligible }) => `
+  document.getElementById("power-list").innerHTML = list.map(({ p, selected, sameArch, eligible, reason, overflow }) => `
     <div class="item-row ${selected ? "selected" : ""} ${!eligible && !selected ? "ineligible" : ""}">
       <div>
         <div class="item-head">
@@ -583,7 +676,8 @@ function renderPowersTab() {
           <span class="tag">${p.actions} Acc</span>
           <span class="tag">${p.target}</span>
           ${sameArch ? `<span class="tag affine">Arquetipo</span>` : ""}
-          ${!eligible ? `<span class="tag req-fail">RV > ${d.rvMax}</span>` : ""}
+          ${!eligible && !selected ? `<span class="tag req-fail">${reason}</span>` : ""}
+          ${overflow ? `<span class="tag req-fail">Sin cupo</span>` : ""}
         </div>
         <div class="item-meta">${p.effect}</div>
       </div>
@@ -607,6 +701,8 @@ function renderSummaryTab() {
   if (aSpent > aMax) issues.push(`Pool A excedido: ${aSpent}/${aMax}`);
   if (bSpent > bMax) issues.push(`Pool B excedido: ${bSpent}/${bMax}`);
   if (bcSpent > bcMax) issues.push(`Bc excedido: ${bcSpent}/${bcMax}`);
+  const slotCheck = evaluatePowerSlots();
+  if (slotCheck.unassigned.length > 0) issues.push(`Poderes sin cupo: ${slotCheck.unassigned.length}`);
 
   const featRows = Object.entries(state.feats).filter(([, c]) => c > 0).map(([id, c]) => {
     const f = DATA.feats.pool_a_feats.find(x => x.id === id);
@@ -796,7 +892,14 @@ function bindEvents() {
       exportCharacterSheetHtml();
     } else if (t.dataset.power) {
       const id = t.dataset.power;
-      state.powers = state.powers.includes(id) ? state.powers.filter(x => x !== id) : [...state.powers, id];
+      if (state.powers.includes(id)) {
+        state.powers = state.powers.filter(x => x !== id);
+      } else {
+        const pw = (DATA.powers.prebuilt_powers || []).find(x => x.id === id);
+        if (pw && evaluatePowerSlots().canPickRv(pw.rv).ok) {
+          state.powers = [...state.powers, id];
+        }
+      }
       renderAll();
     }
   });
